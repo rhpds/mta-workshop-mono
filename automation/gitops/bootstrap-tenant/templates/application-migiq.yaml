@@ -1,0 +1,79 @@
+{{- if .Values.apps.migiq.enabled }}
+{{- $prefix := include "bootstrap-tenant.registryPrefix" . -}}
+{{- $skills := .Values.registry.migiqSkillsImage | default "" -}}
+{{- $agent := .Values.registry.migiqAgentImage | default "" -}}
+{{- if and (eq $skills "") $prefix -}}
+{{- $skills = printf "%s/migiq-skills:latest" $prefix -}}
+{{- end -}}
+{{- if and (eq $agent "") $prefix -}}
+{{- $agent = printf "%s/agent-migiq:latest" $prefix -}}
+{{- end -}}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: migiq-{{ .Values.tenant.user }}
+  namespace: openshift-gitops
+  labels:
+    app.kubernetes.io/part-of: {{ .Values.tenant.name | quote }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: {{ .Values.project }}
+  source:
+    repoURL: {{ .Values.source.repoURL }}
+    targetRevision: {{ .Values.source.targetRevision }}
+    path: {{ .Values.apps.migiq.path }}
+    helm:
+      valueFiles:
+        - values.yaml
+      values: |
+        namespace: {{ include "bootstrap-tenant.namespace" . }}
+        {{- if include "bootstrap-tenant.llmEnabled" . }}
+        llm:
+          baseUrl: {{ .Values.llm.baseUrl | quote }}
+          model: {{ .Values.llm.model | quote }}
+          apiKey: ""
+          # Secret owned by bootstrap-tenant (apiKey) or RHDP/local inject (existingSecret).
+          existingSecret: {{ include "bootstrap-tenant.llmSecretName" . | quote }}
+          secretName: {{ include "bootstrap-tenant.llmSecretName" . | quote }}
+          secretKey: {{ .Values.llm.secretKey | default "api-key" | quote }}
+          gateway:
+            name: {{ .Values.llm.gateway.name | default "vllm-openai" | quote }}
+            provider: {{ .Values.llm.gateway.provider | default "openai" | quote }}
+            contextWindow: {{ .Values.llm.gateway.contextWindow | default 128000 }}
+            tier: {{ .Values.llm.gateway.tier | default "standard" | quote }}
+        createSecret: false
+        migiq:
+          enabled: true
+          gatewayRef: {{ .Values.llm.gateway.name | default "vllm-openai" | quote }}
+          {{- if $skills }}
+          skillsImage: {{ $skills | quote }}
+          {{- end }}
+          {{- if $agent }}
+          agentImage: {{ $agent | quote }}
+          {{- end }}
+        {{- else }}
+        llm:
+          model: ""
+        createSecret: false
+        migiq:
+          enabled: true
+          gatewayRef: ""
+          {{- if $skills }}
+          skillsImage: {{ $skills | quote }}
+          {{- end }}
+          {{- if $agent }}
+          agentImage: {{ $agent | quote }}
+          {{- end }}
+        {{- end }}
+  destination:
+    server: {{ .Values.destination.server }}
+    namespace: {{ include "bootstrap-tenant.namespace" . }}
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - RespectIgnoreDifferences=true
+      - SkipDryRunOnMissingResource=true
+{{- end }}

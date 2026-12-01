@@ -1,0 +1,18 @@
+{{- if .Values.seedTackle }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mta-seed-scripts
+  labels:
+    {{- include "mta.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+data:
+  pythonpackages.yml: |
+{{ .Files.Get "seed/image/pythonpackages.yml" | indent 4 }}
+  tackle-config.yml: |
+{{ .Files.Get "seed/image/tackle-config.yml" | indent 4 }}
+  run-seed.sh: |
+{{ .Files.Get "seed/image/run-seed.sh" | indent 4 }}
+{{- end }}

@@ -1,0 +1,21 @@
+# Cluster-scoped OpenShift Dev Spaces (CheCluster).
+# Operator Subscription lives in openshift-operators (AllNamespaces OG).
+# CheCluster CR lives in openshift-devspaces.
+
+namespace: openshift-devspaces
+
+operator:
+  namespace: openshift-operators
+  channel: stable
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  # Empty = latest CSV on the channel
+  startingCSV: ""
+  # PackageManifest / Subscription name
+  name: devspaces
+
+cheCluster:
+  name: devspaces
+  # Workshop seats: avoid idling mid-lab; allow slow starts on shared clusters.
+  startTimeoutSeconds: 1200
+  secondsOfInactivityBeforeIdling: -1

@@ -1,0 +1,38 @@
+{{- if .Values.apps.coolstoreE2e.enabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: coolstore-e2e-{{ .Values.tenant.user }}
+  namespace: openshift-gitops
+  labels:
+    app.kubernetes.io/part-of: {{ .Values.tenant.name | quote }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "20"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: {{ .Values.project }}
+  source:
+    repoURL: {{ .Values.source.repoURL }}
+    targetRevision: {{ .Values.source.targetRevision }}
+    path: {{ .Values.apps.coolstoreE2e.path }}
+    helm:
+      valueFiles:
+        - values.yaml
+      values: |
+        # Flip to true when Gateway + MigIQ Agent are Ready and you want e2e.
+        # E2E Job uses the MTA tenant NS; coolstore runtime NS is <user>-coolstore.
+        enabled: false
+        namespace: {{ include "bootstrap-tenant.namespace" . }}
+        coolstoreNamespace: {{ include "bootstrap-tenant.coolstoreNamespace" . }}
+        migiq:
+          gatewayName: {{ .Values.llm.gateway.name | default "vllm-openai" | quote }}
+  destination:
+    server: {{ .Values.destination.server }}
+    namespace: {{ include "bootstrap-tenant.namespace" . }}
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - RespectIgnoreDifferences=true
+      - SkipDryRunOnMissingResource=true
+{{- end }}

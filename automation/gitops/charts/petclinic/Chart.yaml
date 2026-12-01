@@ -1,0 +1,6 @@
+apiVersion: v2
+name: petclinic
+description: Spring PetClinic + PostgreSQL source app for mta-ops container/PVC migration labs
+type: application
+version: 0.1.0
+appVersion: "3.x"

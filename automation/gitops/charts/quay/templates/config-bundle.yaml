@@ -1,0 +1,24 @@
+{{- $host := include "quay.hostname" . -}}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: config-bundle
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "quay.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+    argocd.argoproj.io/sync-options: ServerSideApply=true
+type: Opaque
+stringData:
+  config.yaml: |
+    REGISTRY_TITLE: {{ .Values.registry.displayName | quote }}
+    {{- if $host }}
+    SERVER_HOSTNAME: {{ $host | quote }}
+    {{- end }}
+    EXTERNAL_TLS_TERMINATION: true
+    FEATURE_USER_INITIALIZE: true
+    SUPER_USERS:
+      - {{ .Values.admin.username | quote }}
+    # Workshop pulls: allow anonymous read of public repos once marked public.
+    FEATURE_ANONYMOUS_ACCESS: true

@@ -1,0 +1,38 @@
+# Example Argo CD Application as created by ocp4_workload_gitops_bootstrap
+# when ocp4_workload_gitops_bootstrap_helm_values is non-empty.
+#
+# Lab: AgnosticV fills llm.baseUrl / model / apiKey from MaaSSandbox.
+# Dev: use scripts/inject-env-secrets.sh (existingSecret) instead of apiKey.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: bootstrap-tenant
+  namespace: openshift-gitops
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/rhpds/mta-workshop-mono.git
+    targetRevision: main
+    path: automation/gitops/bootstrap-tenant
+    helm:
+      values: |
+        tenant:
+          user: user1
+        deployer:
+          domain: apps.example.openshiftapps.com
+          apiUrl: https://api.example.openshiftapps.com:6443
+        llm:
+          baseUrl: https://maas-rhdp.apps.maas.redhatworkshops.io/v1
+          model: qwen3-235b-a22b
+          # Prefer existingSecret after local inject; AgnosticV lab sets apiKey.
+          apiKey: ""
+          existingSecret: opencode-llm
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: openshift-gitops
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: false

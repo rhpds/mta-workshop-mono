@@ -1,0 +1,23 @@
+{{- if include "migiq.gatewayEnabled" . }}
+---
+apiVersion: konveyor.io/v1alpha1
+kind: Gateway
+metadata:
+  name: {{ include "migiq.gatewayName" . }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "migiq.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "11"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  provider: {{ .Values.llm.gateway.provider | default "openai" }}
+  endpoint: {{ include "migiq.gatewayEndpoint" . | quote }}
+  credentialRef:
+    secretName: {{ include "migiq.llmSecretName" . }}
+    key: {{ .Values.llm.secretKey | default "api-key" }}
+  model:
+    name: {{ .Values.llm.model | quote }}
+    contextWindow: {{ .Values.llm.gateway.contextWindow | default 128000 }}
+    tier: {{ .Values.llm.gateway.tier | default "standard" }}
+{{- end }}

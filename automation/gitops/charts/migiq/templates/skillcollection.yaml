@@ -1,0 +1,37 @@
+{{- if .Values.migiq.enabled }}
+---
+apiVersion: konveyor.io/v1alpha1
+kind: SkillCollection
+metadata:
+  name: {{ .Values.migiq.skillCollectionName }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    konveyor.io/managed: "true"
+    {{- include "migiq.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "13"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  version: {{ .Values.migiq.skillsVersion | quote }}
+  skills:
+    - name: migiq
+      skillCardRef: migiq
+    - name: mig-rgctl
+      skillCardRef: mig-rgctl
+    - name: mig-prompt-builder
+      skillCardRef: mig-prompt-builder
+    - name: mig-plan
+      skillCardRef: mig-plan
+    - name: mig-execute
+      skillCardRef: mig-execute
+    - name: mig-test-gen
+      skillCardRef: mig-test-gen
+    - name: mig-containerize
+      skillCardRef: mig-containerize
+    - name: mig-deploy
+      skillCardRef: mig-deploy
+    - name: rgctl
+      skillCardRef: rgctl
+    - name: rgctl-review
+      skillCardRef: rgctl-review
+{{- end }}

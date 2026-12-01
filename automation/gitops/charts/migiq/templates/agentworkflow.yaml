@@ -1,0 +1,32 @@
+{{- if .Values.migiq.enabled }}
+---
+apiVersion: konveyor.io/v1alpha1
+kind: AgentWorkflow
+metadata:
+  name: {{ .Values.migiq.workflowName }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    konveyor.io/managed: "true"
+    {{- include "migiq.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "15"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  guide: >-
+    Run a complete MigIQ application migration: analyze the source repository,
+    gather requirements, plan, execute the migration (code, tests,
+    containerization, deployment manifests), and produce a final report.
+  stages:
+    - name: migrate
+      agentRef: {{ .Values.migiq.agentName }}
+      instructions: >-
+        Load the migiq skill and follow its SKILL.md to run the complete
+        end-to-end migration for this repository. Execute all phases in order:
+        analysis (rgctl), requirements (mig-prompt-builder), planning
+        (mig-plan), execution (mig-execute, with mig-test-gen, mig-containerize
+        and mig-deploy as the plan requires), and a final MIGRATION_REPORT.md.
+        Use the migration target from the run parameters/instructions; if the
+        target is unclear, infer a sensible modernization target from the
+        rgctl analysis and state your assumptions. Commit all workspace
+        artifacts and the final report to the target branch.
+{{- end }}

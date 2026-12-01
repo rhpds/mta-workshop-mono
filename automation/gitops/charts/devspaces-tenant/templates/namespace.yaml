@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: devspaces-tenant
+    app.kubernetes.io/part-of: che.eclipse.org
+    app.kubernetes.io/component: mta-workshop
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+    che.eclipse.org/username: {{ .Values.tenantUser | quote }}

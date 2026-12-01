@@ -1,0 +1,19 @@
+{{- if and .Values.seedTackle .Values.seedJob.mountRepoData }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mta-seed-data
+  labels:
+    {{- include "mta.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+    # Avoid last-applied-configuration blowing the 256KiB annotation limit
+    argocd.argoproj.io/sync-options: ServerSideApply=true
+data:
+{{- $files := .Files.Glob "seed/tackle-data/*" }}
+{{- if not $files }}
+  {{- fail "seed/tackle-data/* is empty; vendor tackle seed JSON under charts/mta/seed/tackle-data" }}
+{{- end }}
+{{ $files.AsConfig | indent 2 }}
+{{- end }}

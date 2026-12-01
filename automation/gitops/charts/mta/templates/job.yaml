@@ -1,0 +1,54 @@
+{{- if .Values.seedTackle -}}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: setup-mta
+  labels:
+    {{- include "mta.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  completions: 1
+  parallelism: 1
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        {{- include "mta.selectorLabels" . | nindent 8 }}
+        job-name: setup-mta
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: setup-mta
+        image: {{ .Values.seedJob.repository }}:{{ .Values.seedJob.tag }}
+        imagePullPolicy: {{ .Values.seedJob.pullPolicy }}
+        command: ["/bin/bash", "/seed-scripts/run-seed.sh"]
+        env:
+        - name: TACKLE2_USER
+          value: "{{ .Values.tackleUser }}"
+        - name: TACKLE2_PASSWORD
+          value: "{{ .Values.tacklePassword }}"
+        - name: TACKLE2_SVC
+          value: "{{ .Values.tackleUIServiceName }}"
+        - name: TACKLE2_VERSION
+          value: "{{ .Values.seedJob.tackleHubVersion }}"
+        volumeMounts:
+        - name: seed-scripts
+          mountPath: /seed-scripts
+          readOnly: true
+        - name: seed-data
+          mountPath: /seed-data
+          readOnly: true
+      volumes:
+      - name: seed-scripts
+        configMap:
+          name: mta-seed-scripts
+          defaultMode: 0755
+      - name: seed-data
+        configMap:
+          name: mta-seed-data
+{{- end }}

@@ -1,0 +1,87 @@
+# Tenant identity (RHDP / AgnosticV typically override user).
+tenant:
+  user: user1
+  # Empty → {{user}}-mta (Tackle/MigIQ/LLM). Override only if you need a fixed NS.
+  # Other apps: {{user}}-coolstore, {{user}}-petclinic, {{user}}-devspaces.
+  namespace: ""
+  name: mta-workshop
+
+# Injected automatically by ocp4_workload_gitops_bootstrap (domain + apiUrl).
+deployer:
+  domain: ""
+  apiUrl: ""
+
+# In-cluster Quay (bootstrap-cluster → charts/quay). Prefer imagePrefix from
+# ConfigMap mta-registry after quay-init; AgnosticV may set host/org explicitly.
+# All workshop-built images (migiq-*, petclinic, …) should use this registry.
+registry:
+  host: ""
+  organization: mta
+  # e.g. quay-quay-mta-quay.apps.<domain>/mta — empty until Quay is ready
+  imagePrefix: ""
+  # Fallback if imagePrefix empty (AgnosticV can set either)
+  petclinicImage: ""
+  migiqSkillsImage: ""
+  migiqAgentImage: ""
+  # Optional override for Dev Spaces tooling image (default: quay.io/sshaaf/dls-devspaces:latest).
+  # Set after mirroring, e.g. {{imagePrefix}}/dls-devspaces:latest
+  dlsDevspacesImage: ""
+
+# ---------------------------------------------------------------------------
+# LLM — RHDP MaaS via AgnosticV helm_values (lab) or local inject (dev)
+# ---------------------------------------------------------------------------
+# AgnosticV (lab): set under ocp4_workload_gitops_bootstrap_helm_values:
+#
+#   llm:
+#     baseUrl: "{{ maas_sandbox.credentials[0].api_base_url }}"
+#     model: qwen3-235b-a22b
+#     apiKey: "{{ maas_sandbox.credentials[0].virtual_key }}"
+#
+# and add a MaaSSandbox to __meta__.sandboxes (var: maas_sandbox).
+# Non-empty helm_values switches the Argo Application from kustomize-envvar
+# to Helm (see ocp4_workload_gitops_bootstrap application.yaml.j2).
+#
+# Local (dev): scripts/inject-env-secrets.sh creates Secret opencode-llm and
+# sets llm.existingSecret (clears apiKey from the Application).
+#
+# `model` is the opt-in switch — a default baseUrl alone must not demand a key.
+llm:
+  baseUrl: https://maas-rhdp.apps.maas.redhatworkshops.io/v1
+  model: "" # LiteLLM model id; empty = no Gateway / Secret / ConfigMap
+  apiKey: "" # when set (and existingSecret empty), creates Secret opencode-llm
+  existingSecret: "" # e.g. opencode-llm — skip creating Secret; still wire refs
+  # Default secret name when creating / when existingSecret is empty.
+  secretName: opencode-llm
+  # Konveyor Gateway credentialRef key (also write api_key + OPENAI_API_KEY).
+  secretKey: api-key
+  gateway:
+    name: vllm-openai
+    provider: openai
+    contextWindow: 128000
+    tier: standard
+
+source:
+  repoURL: https://github.com/rhpds/mta-workshop-mono.git
+  targetRevision: main
+
+apps:
+  mta:
+    enabled: true
+    path: automation/gitops/charts/mta
+  migiq:
+    enabled: true
+    path: automation/gitops/charts/migiq
+  coolstoreE2e:
+    enabled: true
+    path: automation/gitops/charts/coolstore-e2e
+  petclinic:
+    enabled: true
+    path: automation/gitops/charts/petclinic
+  devspaces:
+    enabled: true
+    path: automation/gitops/charts/devspaces-tenant
+
+destination:
+  server: https://kubernetes.default.svc
+
+project: default

@@ -1,0 +1,98 @@
+[
+    {
+        "id": 1,
+        "createUser": "",
+        "updateUser": "",
+        "createTime": "2024-05-28T13:51:24.470182891Z",
+        "name": "Business Analyst",
+        "stakeholders": null
+    },
+    {
+        "id": 2,
+        "createUser": "",
+        "updateUser": "",
+        "createTime": "2024-05-28T13:51:24.470182891Z",
+        "name": "Business Service Owner / Manager",
+        "stakeholders": null
+    },
+    {
+        "id": 3,
+        "createUser": "",
+        "updateUser": "",
+        "createTime": "2024-05-28T13:51:24.470182891Z",
+        "name": "Consultant",
+        "stakeholders": null
+    },
+    {
+        "id": 4,
+        "createUser": "",
+        "updateUser": "",
+        "createTime": "2024-05-28T13:51:24.470182891Z",
+        "name": "DBA",
+        "stakeholders": null
+    },
+    {
+        "id": 5,
+        "createUser": "",
+        "updateUser": "",
+        "createTime": "2024-05-28T13:51:24.470182891Z",
+        "name": "Developer / Software Engineer",
+        "stakeholders": null
+    },
+    {
+        "id": 6,
+        "createUser": "",
+        "updateUser": "",
+        "createTime": "2024-05-28T13:51:24.470182891Z",
+        "name": "IT Operations",
+        "stakeholders": null
+    },
+    {
+        "id": 7,
+        "createUser": "",
+        "updateUser": "",
+        "createTime": "2024-05-28T13:51:24.470182891Z",
+        "name": "Program Manager",
+        "stakeholders": null
+    },
+    {
+        "id": 8,
+        "createUser": "",
+        "updateUser": "",
+        "createTime": "2024-05-28T13:51:24.470182891Z",
+        "name": "Project Manager",
+        "stakeholders": null
+    },
+    {
+        "id": 9,
+        "createUser": "",
+        "updateUser": "",
+        "createTime": "2024-05-28T13:51:24.470182891Z",
+        "name": "Service Owner",
+        "stakeholders": null
+    },
+    {
+        "id": 10,
+        "createUser": "",
+        "updateUser": "",
+        "createTime": "2024-05-28T13:51:24.470182891Z",
+        "name": "Solution Architect",
+        "stakeholders": null
+    },
+    {
+        "id": 11,
+        "createUser": "",
+        "updateUser": "",
+        "createTime": "2024-05-28T13:51:24.470182891Z",
+        "name": "System Administration",
+        "stakeholders": null
+    },
+    {
+        "id": 12,
+        "createUser": "",
+        "updateUser": "",
+        "createTime": "2024-05-28T13:51:24.470182891Z",
+        "name": "Test Analyst / Manager",
+        "stakeholders": null
+    }
+]

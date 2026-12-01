@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgresql-data
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: postgresql
+    {{- include "petclinic.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.postgresql.storage.size }}
+  {{- if and .Values.postgresql.storage.storageClassName (ne .Values.postgresql.storage.storageClassName "") }}
+  storageClassName: {{ .Values.postgresql.storage.storageClassName | quote }}
+  {{- end }}

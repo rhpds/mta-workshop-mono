@@ -1,0 +1,12 @@
+---
+become_override: false
+ocp_username: opentlc-mgr
+silent: false
+
+# Kept for AgnosticD compatibility / userdata. Actual deploy is GitOps.
+ocp4_workload_mta8_num_users: 1
+ocp4_workload_mta8_namespace_base: mta
+ocp4_workload_mta8_user: admin
+ocp4_workload_mta8_user_base: user
+ocp4_workload_mta8_feature_auth_required: false
+ocp4_workload_mta8_password: ""

@@ -1,0 +1,239 @@
+#!/usr/bin/env bash
+# DEV ONLY — local development helper. NOT part of the workshop student path.
+# Production / RHDP seats sync via Argo CD from git (AgnosticV gitops_bootstrap).
+# Do not reference this script from showroom content or lab guides.
+#
+# Sync local automation/gitops manifests to the cluster via OpenShift GitOps
+# using argocd --core + --local (no push to Git required).
+#
+# Usage:
+#   ./utilities/gitops-local-sync                 # everything
+#   ./utilities/gitops-local-sync cluster         # bootstrap-cluster (+ quay, sandbox, devspaces)
+#   ./utilities/gitops-local-sync quay            # Quay chart
+#   ./utilities/gitops-local-sync devspaces       # Dev Spaces operator + CheCluster
+#   ./utilities/gitops-local-sync tenant          # bootstrap-tenant apps
+#   ./utilities/gitops-local-sync sandbox         # agent-sandbox chart
+#   ./utilities/gitops-local-sync mta             # MTA chart
+#   ./utilities/gitops-local-sync migiq           # MigIQ chart
+#   ./utilities/gitops-local-sync coolstore       # coolstore-e2e chart
+#   ./utilities/gitops-local-sync petclinic       # petclinic chart
+#   ./utilities/gitops-local-sync dw              # per-tenant DevWorkspace chart
+#
+# LLM (RHDP): pass helm overrides when syncing tenant, e.g.
+#   ./utilities/gitops-local-sync tenant --helm-set llm.model=my-model --helm-set llm.apiKey=...
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+export ARGOCD_REPO_SERVER_NAME="${ARGOCD_REPO_SERVER_NAME:-openshift-gitops-repo-server}"
+ARGO_NS="${ARGO_NS:-openshift-gitops}"
+TENANT_USER="${TENANT_USER:-user1}"
+MTA_APP="${MTA_APP:-mta-${TENANT_USER}}"
+MIGIQ_APP="${MIGIQ_APP:-migiq-${TENANT_USER}}"
+SANDBOX_APP="${SANDBOX_APP:-agent-sandbox}"
+QUAY_APP="${QUAY_APP:-quay}"
+DEVSPACES_APP="${DEVSPACES_APP:-devspaces}"
+COOLSTORE_APP="${COOLSTORE_APP:-coolstore-e2e-${TENANT_USER}}"
+PETCLINIC_APP="${PETCLINIC_APP:-petclinic-${TENANT_USER}}"
+DW_APP="${DW_APP:-devspaces-${TENANT_USER}}"
+
+TARGET="${1:-all}"
+if (($#)); then
+  shift
+fi
+EXTRA_ARGS=("$@")
+
+need() {
+  command -v "$1" >/dev/null 2>&1 || {
+    echo "missing required command: $1" >&2
+    exit 1
+  }
+}
+
+need oc
+need argocd
+
+if ! oc whoami >/dev/null 2>&1; then
+  echo "oc is not logged in" >&2
+  exit 1
+fi
+
+oc project "$ARGO_NS" >/dev/null
+
+disable_auto_sync() {
+  local app="$1"
+  if oc get application "$app" -n "$ARGO_NS" -o jsonpath='{.spec.syncPolicy.automated}' 2>/dev/null | grep -q .; then
+    echo "disabling automated sync on $app (required for --local)"
+    oc patch application "$app" -n "$ARGO_NS" --type json \
+      -p '[{"op":"remove","path":"/spec/syncPolicy/automated"}]' >/dev/null
+  fi
+}
+
+ensure_native_kustomize() {
+  local app="$1"
+  if oc get application "$app" -n "$ARGO_NS" -o jsonpath='{.spec.source.plugin.name}' 2>/dev/null | grep -q .; then
+    echo "switching $app from CMP plugin to native kustomize (required for --local)"
+    oc patch application "$app" -n "$ARGO_NS" --type json -p '[
+      {"op":"remove","path":"/spec/source/plugin"},
+      {"op":"add","path":"/spec/source/kustomize","value":{}}
+    ]' >/dev/null
+  fi
+}
+
+# bootstrap-tenant is now a Helm chart (shared llm.* values). Drop leftover
+# kustomize/plugin source fields so --local renders Chart.yaml.
+ensure_helm_source() {
+  local app="$1"
+  local patched=false
+  if oc get application "$app" -n "$ARGO_NS" -o jsonpath='{.spec.source.plugin.name}' 2>/dev/null | grep -q .; then
+    echo "removing CMP plugin from $app (Helm chart)"
+    oc patch application "$app" -n "$ARGO_NS" --type json \
+      -p '[{"op":"remove","path":"/spec/source/plugin"}]' >/dev/null
+    patched=true
+  fi
+  if oc get application "$app" -n "$ARGO_NS" -o jsonpath='{.spec.source.kustomize}' 2>/dev/null | grep -q .; then
+    echo "removing kustomize block from $app (Helm chart)"
+    oc patch application "$app" -n "$ARGO_NS" --type json \
+      -p '[{"op":"remove","path":"/spec/source/kustomize"}]' >/dev/null
+    patched=true
+  fi
+  if [[ "$patched" == true ]]; then
+    echo "patched $app source for Helm"
+  fi
+}
+
+run_sync() {
+  local app="$1"
+  local path="$2"
+  echo ">> argocd --core app sync $app --local $path"
+  if ((${#EXTRA_ARGS[@]})); then
+    argocd --core app sync "$app" -N "$ARGO_NS" \
+      --local "$path" \
+      --local-repo-root "$ROOT" \
+      --timeout 900 \
+      "${EXTRA_ARGS[@]}"
+  else
+    argocd --core app sync "$app" -N "$ARGO_NS" \
+      --local "$path" \
+      --local-repo-root "$ROOT" \
+      --timeout 900
+  fi
+}
+
+wait_app() {
+  local app="$1"
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    oc get application "$app" -n "$ARGO_NS" >/dev/null 2>&1 && return 0
+    sleep 2
+  done
+  echo "Argo CD Application '$app' not found in $ARGO_NS" >&2
+  return 1
+}
+
+sync_kustomize_app() {
+  local app="$1"
+  local path="$2"
+  [[ -d "$path" ]] || { echo "missing local path: $path" >&2; exit 1; }
+  wait_app "$app"
+  disable_auto_sync "$app"
+  ensure_native_kustomize "$app"
+  run_sync "$app" "$path"
+}
+
+sync_helm_app() {
+  local app="$1"
+  local path="$2"
+  [[ -d "$path" ]] || { echo "missing local path: $path" >&2; exit 1; }
+  wait_app "$app"
+  disable_auto_sync "$app"
+  run_sync "$app" "$path"
+}
+
+sync_tenant() {
+  local path=./automation/gitops/bootstrap-tenant
+  [[ -d "$path" ]] || { echo "missing local path: $path" >&2; exit 1; }
+  wait_app bootstrap-tenant
+  disable_auto_sync bootstrap-tenant
+  ensure_helm_source bootstrap-tenant
+  run_sync bootstrap-tenant "$path"
+}
+
+case "$TARGET" in
+  all)
+    sync_kustomize_app bootstrap-cluster ./automation/gitops/bootstrap-cluster
+    wait_app "$QUAY_APP" || true
+    if oc get application "$QUAY_APP" -n "$ARGO_NS" >/dev/null 2>&1; then
+      sync_helm_app "$QUAY_APP" ./automation/gitops/charts/quay
+    fi
+    wait_app "$DEVSPACES_APP" || true
+    if oc get application "$DEVSPACES_APP" -n "$ARGO_NS" >/dev/null 2>&1; then
+      sync_helm_app "$DEVSPACES_APP" ./automation/gitops/charts/devspaces
+    fi
+    wait_app "$SANDBOX_APP"
+    sync_kustomize_app "$SANDBOX_APP" ./automation/gitops/charts/agent-sandbox
+    sync_tenant
+    sync_helm_app "$MTA_APP" ./automation/gitops/charts/mta
+    sync_helm_app "$MIGIQ_APP" ./automation/gitops/charts/migiq
+    sync_helm_app "$COOLSTORE_APP" ./automation/gitops/charts/coolstore-e2e
+    if oc get application "$PETCLINIC_APP" -n "$ARGO_NS" >/dev/null 2>&1; then
+      sync_helm_app "$PETCLINIC_APP" ./automation/gitops/charts/petclinic
+    fi
+    if oc get application "$DW_APP" -n "$ARGO_NS" >/dev/null 2>&1; then
+      sync_helm_app "$DW_APP" ./automation/gitops/charts/devspaces-tenant
+    fi
+    ;;
+  cluster|bootstrap-cluster)
+    sync_kustomize_app bootstrap-cluster ./automation/gitops/bootstrap-cluster
+    wait_app "$QUAY_APP" || true
+    if oc get application "$QUAY_APP" -n "$ARGO_NS" >/dev/null 2>&1; then
+      sync_helm_app "$QUAY_APP" ./automation/gitops/charts/quay
+    fi
+    wait_app "$DEVSPACES_APP" || true
+    if oc get application "$DEVSPACES_APP" -n "$ARGO_NS" >/dev/null 2>&1; then
+      sync_helm_app "$DEVSPACES_APP" ./automation/gitops/charts/devspaces
+    fi
+    wait_app "$SANDBOX_APP" || true
+    if oc get application "$SANDBOX_APP" -n "$ARGO_NS" >/dev/null 2>&1; then
+      sync_kustomize_app "$SANDBOX_APP" ./automation/gitops/charts/agent-sandbox
+    fi
+    ;;
+  quay)
+    sync_helm_app "$QUAY_APP" ./automation/gitops/charts/quay
+    ;;
+  devspaces)
+    sync_helm_app "$DEVSPACES_APP" ./automation/gitops/charts/devspaces
+    ;;
+  sandbox|agent-sandbox)
+    sync_kustomize_app "$SANDBOX_APP" ./automation/gitops/charts/agent-sandbox
+    ;;
+  tenant|bootstrap-tenant)
+    sync_tenant
+    ;;
+  mta|mta-user1)
+    sync_helm_app "$MTA_APP" ./automation/gitops/charts/mta
+    ;;
+  migiq|migiq-user1)
+    sync_helm_app "$MIGIQ_APP" ./automation/gitops/charts/migiq
+    ;;
+  coolstore|coolstore-e2e)
+    sync_helm_app "$COOLSTORE_APP" ./automation/gitops/charts/coolstore-e2e
+    ;;
+  petclinic)
+    sync_helm_app "$PETCLINIC_APP" ./automation/gitops/charts/petclinic
+    ;;
+  dw|devspaces-tenant|devworkspace)
+    sync_helm_app "$DW_APP" ./automation/gitops/charts/devspaces-tenant
+    ;;
+  -h|--help|help)
+    sed -n '2,22p' "$0"
+    exit 0
+    ;;
+  *)
+    echo "unknown target: $TARGET (use: all|cluster|quay|devspaces|sandbox|tenant|mta|migiq|coolstore|petclinic|dw)" >&2
+    exit 1
+    ;;
+esac
+
+echo
+argocd --core app list -N "$ARGO_NS"

@@ -1,0 +1,43 @@
+{{- if .Values.migiq.enabled }}
+{{- $ns := .Values.namespace }}
+{{- $img := .Values.migiq.skillsImage }}
+{{- $ver := .Values.migiq.skillsVersion }}
+{{- $rgctlVer := .Values.migiq.rgctlSkillVersion }}
+{{- $skills := list
+  (dict "name" "migiq" "display" "MigIQ Orchestrator" "version" $ver "tags" (list "migration" "orchestrator" "migiq") "desc" "Complete end-to-end application migration orchestrator (analysis, requirements, planning, execution, reporting).")
+  (dict "name" "mig-rgctl" "display" "MigIQ Code Graph Analysis" "version" $ver "tags" (list "migration" "analysis" "rgctl") "desc" "MigIQ-specific code knowledge-graph analysis using rgctl (index, validate, query structure per migration phase).")
+  (dict "name" "mig-prompt-builder" "display" "MigIQ Requirements / Prompt Builder" "version" $ver "tags" (list "migration" "requirements") "desc" "Builds comprehensive, standardized migration prompts from requirements and rgctl output.")
+  (dict "name" "mig-plan" "display" "MigIQ Planning" "version" $ver "tags" (list "migration" "planning") "desc" "Creates comprehensive migration plans (spec, design, task breakdown, user stories).")
+  (dict "name" "mig-execute" "display" "MigIQ Execution" "version" $ver "tags" (list "migration" "execution") "desc" "Executes migration plans with task execution, progress tracking, and failure recovery.")
+  (dict "name" "mig-test-gen" "display" "MigIQ Test Generation" "version" $ver "tags" (list "migration" "testing") "desc" "Generates prioritized test suites based on rgctl knowledge-graph analysis.")
+  (dict "name" "mig-containerize" "display" "MigIQ Containerize" "version" $ver "tags" (list "migration" "containers" "openshift") "desc" "Containerizes applications for OpenShift using Red Hat UBI images.")
+  (dict "name" "mig-deploy" "display" "MigIQ Deploy" "version" $ver "tags" (list "migration" "deploy" "openshift") "desc" "Deploys containerized applications to OpenShift with dependency management and verification.")
+  (dict "name" "rgctl" "display" "rgctl Code Graph" "version" $rgctlVer "tags" (list "analysis" "rgctl") "desc" "Answer structural questions about a codebase using the rgctl CLI graph.")
+  (dict "name" "rgctl-review" "display" "rgctl Review" "version" $rgctlVer "tags" (list "analysis" "review" "rgctl") "desc" "Code review workflows backed by the rgctl knowledge graph.")
+}}
+{{- range $skills }}
+---
+apiVersion: konveyor.io/v1alpha1
+kind: SkillCard
+metadata:
+  name: {{ .name }}
+  namespace: {{ $ns }}
+  labels:
+    konveyor.io/managed: "true"
+    app.kubernetes.io/managed-by: mta-workshop-mono
+  annotations:
+    argocd.argoproj.io/sync-wave: "12"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  image: {{ $img }}
+  subPath: {{ .name }}
+  displayName: {{ .display }}
+  version: {{ .version | quote }}
+  description: {{ .desc | quote }}
+  type: skill
+  tags:
+  {{- range .tags }}
+    - {{ . }}
+  {{- end }}
+{{- end }}
+{{- end }}

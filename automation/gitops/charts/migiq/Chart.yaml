@@ -1,0 +1,6 @@
+apiVersion: v2
+name: migiq
+description: MigIQ agentic packaging for MTA (Gateway, SkillCards, Agent, Workflow)
+type: application
+version: 1.0.0
+appVersion: "0.2.3"

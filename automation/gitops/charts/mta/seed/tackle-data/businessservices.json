@@ -1,0 +1,20 @@
+[
+    {
+        "id": 1,
+        "createUser": "",
+        "updateUser": "",
+        "createTime": "2024-05-28T13:52:49.625963906Z",
+        "name": "Retail",
+        "description": "",
+        "owner": null
+    },
+    {
+        "id": 2,
+        "createUser": "",
+        "updateUser": "",
+        "createTime": "2024-05-28T13:52:49.654552978Z",
+        "name": "Finance and HR",
+        "description": "",
+        "owner": null
+    }
+]

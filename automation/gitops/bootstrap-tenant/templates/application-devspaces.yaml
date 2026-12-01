@@ -1,0 +1,53 @@
+{{- if .Values.apps.devspaces.enabled }}
+{{- $llmEnabled := include "bootstrap-tenant.llmEnabled" . -}}
+{{- $dwImage := .Values.registry.dlsDevspacesImage | default "" -}}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: devspaces-{{ .Values.tenant.user }}
+  namespace: openshift-gitops
+  labels:
+    app.kubernetes.io/part-of: {{ .Values.tenant.name | quote }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "20"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: {{ .Values.project }}
+  source:
+    repoURL: {{ .Values.source.repoURL }}
+    targetRevision: {{ .Values.source.targetRevision }}
+    path: {{ .Values.apps.devspaces.path }}
+    helm:
+      valueFiles:
+        - values.yaml
+      values: |
+        namespace: {{ include "bootstrap-tenant.devspacesNamespace" . }}
+        tenantUser: {{ .Values.tenant.user | quote }}
+        {{- if $dwImage }}
+        # Override only when an explicit image is set (e.g. after mirroring to in-cluster Quay).
+        # Default chart image: quay.io/sshaaf/dls-devspaces:latest
+        devWorkspace:
+          image: {{ $dwImage | quote }}
+        {{- end }}
+        llm:
+          enabled: {{ if $llmEnabled }}true{{ else }}false{{ end }}
+          baseUrl: {{ .Values.llm.baseUrl | quote }}
+          model: {{ .Values.llm.model | default "" | quote }}
+          {{- if and (not (and .Values.llm.existingSecret (ne .Values.llm.existingSecret ""))) .Values.llm.apiKey (ne .Values.llm.apiKey "") }}
+          apiKey: {{ .Values.llm.apiKey | quote }}
+          {{- else }}
+          apiKey: ""
+          {{- end }}
+          existingSecret: {{ if and .Values.llm.existingSecret (ne .Values.llm.existingSecret "") }}{{ .Values.llm.existingSecret | quote }}{{ else }}""{{ end }}
+          secretName: {{ .Values.llm.secretName | default "opencode-llm" | quote }}
+          secretKey: {{ .Values.llm.secretKey | default "api-key" | quote }}
+  destination:
+    server: {{ .Values.destination.server }}
+    namespace: {{ include "bootstrap-tenant.devspacesNamespace" . }}
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - RespectIgnoreDifferences=true
+      - SkipDryRunOnMissingResource=true
+{{- end }}

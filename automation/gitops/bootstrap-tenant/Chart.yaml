@@ -1,5 +1,6 @@
 apiVersion: v2
-name: tenant
-description: Cluster-scoped shared resources
+name: bootstrap-tenant
+description: Tenant Apps + shared LLM config for MTA workshop (RHDP/AgnosticV injects llm.*)
 type: application
 version: 0.1.0
+appVersion: "1.0.0"
