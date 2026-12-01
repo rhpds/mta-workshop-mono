@@ -1,9 +1,29 @@
-{{- define "bootstrap-tenant.namespace" -}}
-{{- if and .Values.tenant.namespace (ne .Values.tenant.namespace "") -}}
-{{- .Values.tenant.namespace -}}
+{{/*
+Tenant namespace layout (workshop):
+  <user>-mta         — Tackle / MigIQ / LLM config
+  <user>-coolstore   — coolstore runtime target
+  <user>-petclinic   — petclinic source for mta-ops (future chart)
+*/}}
+{{- define "bootstrap-tenant.appNamespace" -}}
+{{- $app := .app -}}
+{{- $root := .root -}}
+{{- if and $root.Values.tenant.namespace (ne $root.Values.tenant.namespace "") (eq $app "mta") -}}
+{{- $root.Values.tenant.namespace -}}
 {{- else -}}
-{{- printf "mta-%s" .Values.tenant.user -}}
+{{- printf "%s-%s" $root.Values.tenant.user $app -}}
 {{- end -}}
+{{- end -}}
+
+{{- define "bootstrap-tenant.namespace" -}}
+{{- include "bootstrap-tenant.appNamespace" (dict "root" . "app" "mta") -}}
+{{- end -}}
+
+{{- define "bootstrap-tenant.coolstoreNamespace" -}}
+{{- include "bootstrap-tenant.appNamespace" (dict "root" . "app" "coolstore") -}}
+{{- end -}}
+
+{{- define "bootstrap-tenant.petclinicNamespace" -}}
+{{- include "bootstrap-tenant.appNamespace" (dict "root" . "app" "petclinic") -}}
 {{- end -}}
 
 {{- define "bootstrap-tenant.llmEnabled" -}}
@@ -29,5 +49,16 @@
 {{- trimSuffix "/v1" $u -}}
 {{- else -}}
 {{- $u -}}
+{{- end -}}
+{{- end -}}
+
+{{/* Workshop images: in-cluster Quay (ConfigMap mta-registry) or values.registry */}}
+{{- define "bootstrap-tenant.registryPrefix" -}}
+{{- if and .Values.registry.imagePrefix (ne .Values.registry.imagePrefix "") -}}
+{{- .Values.registry.imagePrefix | trimSuffix "/" -}}
+{{- else if and .Values.registry.host (ne .Values.registry.host "") -}}
+{{- printf "%s/%s" .Values.registry.host (.Values.registry.organization | default "mta") -}}
+{{- else -}}
+{{- "" -}}
 {{- end -}}
 {{- end -}}

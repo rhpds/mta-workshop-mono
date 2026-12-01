@@ -1,0 +1,65 @@
+{{- if .Values.images.mirror.enabled }}
+# Mirror workshop images into in-cluster Quay (skopeo). Runs after quay-init.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: quay-mirror-images
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "quay.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "20"
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 8
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: quay-mirror-images
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: mirror
+          image: {{ .Values.images.mirror.skopeoImage }}
+          env:
+            - name: QUAY_USER
+              valueFrom:
+                secretKeyRef:
+                  name: quay-admin
+                  key: username
+            - name: QUAY_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: quay-admin
+                  key: password
+            - name: QUAY_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: quay-admin
+                  key: endpoint
+            - name: ORG
+              value: {{ .Values.registry.organization | quote }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              HOST=$(echo "$QUAY_ENDPOINT" | sed -e 's|^https://||' -e 's|^http://||')
+              PREFIX="${HOST}/${ORG}"
+              DEST_CREDS="${QUAY_USER}:${QUAY_PASS}"
+
+              mirror_one() {
+                src="$1"; name="$2"; tag="$3"
+                echo "Mirroring ${src} -> docker://${PREFIX}/${name}:${tag}"
+                skopeo copy --src-tls-verify=false --dest-tls-verify=false \
+                  "docker://${src}" \
+                  "docker://${PREFIX}/${name}:${tag}" \
+                  --dest-creds "${DEST_CREDS}"
+              }
+
+              {{- range .Values.images.mirror.images }}
+              mirror_one {{ .source | quote }} {{ .name | quote }} {{ .tag | default "latest" | quote }}
+              {{- end }}
+
+              echo "Mirror complete -> ${PREFIX}"
+{{- end }}

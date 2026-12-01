@@ -1,0 +1,38 @@
+{{- if .Values.apps.petclinic.enabled }}
+{{- $prefix := include "bootstrap-tenant.registryPrefix" . -}}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: petclinic-{{ .Values.tenant.user }}
+  namespace: openshift-gitops
+  labels:
+    app.kubernetes.io/part-of: {{ .Values.tenant.name | quote }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "15"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: {{ .Values.project }}
+  source:
+    repoURL: {{ .Values.source.repoURL }}
+    targetRevision: {{ .Values.source.targetRevision }}
+    path: {{ .Values.apps.petclinic.path }}
+    helm:
+      valueFiles:
+        - values.yaml
+      values: |
+        namespace: {{ include "bootstrap-tenant.petclinicNamespace" . }}
+        {{- if $prefix }}
+        image: {{ printf "%s/spring-petclinic:latest" $prefix | quote }}
+        {{- else }}
+        image: {{ .Values.registry.petclinicImage | default "" | quote }}
+        {{- end }}
+  destination:
+    server: {{ .Values.destination.server }}
+    namespace: {{ include "bootstrap-tenant.petclinicNamespace" . }}
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - RespectIgnoreDifferences=true
+      - SkipDryRunOnMissingResource=true
+{{- end }}

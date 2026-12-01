@@ -1,0 +1,24 @@
+# Deployed into <user>-petclinic (set by bootstrap-tenant).
+namespace: user1-petclinic
+
+# Prefer in-cluster Quay (ConfigMap mta-registry imagePrefix).
+image: "" # e.g. quay-…/mta/spring-petclinic:latest
+imagePullPolicy: IfNotPresent
+
+postgresql:
+  image: registry.redhat.io/rhel9/postgresql-16:latest
+  storage:
+    size: 1Gi
+    # Empty → cluster default StorageClass
+    storageClassName: ""
+  # Demo-only credentials (workshop).
+  database: petclinic
+  username: petclinic
+  password: petclinic-demo-password
+  existingSecret: "" # if set, skip creating Secret postgresql
+
+petclinic:
+  replicas: 1
+
+# Optional: create a pull secret for private Quay; public repos leave empty.
+imagePullSecret: ""

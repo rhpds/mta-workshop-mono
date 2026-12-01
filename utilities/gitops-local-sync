@@ -1,15 +1,21 @@
 #!/usr/bin/env bash
+# DEV ONLY — local development helper. NOT part of the workshop student path.
+# Production / RHDP seats sync via Argo CD from git (AgnosticV gitops_bootstrap).
+# Do not reference this script from showroom content or lab guides.
+#
 # Sync local automation/gitops manifests to the cluster via OpenShift GitOps
 # using argocd --core + --local (no push to Git required).
 #
 # Usage:
 #   ./utilities/gitops-local-sync                 # everything
-#   ./utilities/gitops-local-sync cluster         # bootstrap-cluster (+ agent-sandbox)
+#   ./utilities/gitops-local-sync cluster         # bootstrap-cluster (+ quay, sandbox)
+#   ./utilities/gitops-local-sync quay            # Quay chart
 #   ./utilities/gitops-local-sync tenant          # bootstrap-tenant apps
 #   ./utilities/gitops-local-sync sandbox         # agent-sandbox chart
 #   ./utilities/gitops-local-sync mta             # MTA chart
 #   ./utilities/gitops-local-sync migiq           # MigIQ chart
 #   ./utilities/gitops-local-sync coolstore       # coolstore-e2e chart
+#   ./utilities/gitops-local-sync petclinic       # petclinic chart
 #
 # LLM (RHDP): pass helm overrides when syncing tenant, e.g.
 #   ./utilities/gitops-local-sync tenant --helm-set llm.model=my-model --helm-set llm.apiKey=...
@@ -24,7 +30,9 @@ TENANT_USER="${TENANT_USER:-user1}"
 MTA_APP="${MTA_APP:-mta-${TENANT_USER}}"
 MIGIQ_APP="${MIGIQ_APP:-migiq-${TENANT_USER}}"
 SANDBOX_APP="${SANDBOX_APP:-agent-sandbox}"
+QUAY_APP="${QUAY_APP:-quay}"
 COOLSTORE_APP="${COOLSTORE_APP:-coolstore-e2e-${TENANT_USER}}"
+PETCLINIC_APP="${PETCLINIC_APP:-petclinic-${TENANT_USER}}"
 
 TARGET="${1:-all}"
 if (($#)); then
@@ -150,19 +158,33 @@ sync_tenant() {
 case "$TARGET" in
   all)
     sync_kustomize_app bootstrap-cluster ./automation/gitops/bootstrap-cluster
+    wait_app "$QUAY_APP" || true
+    if oc get application "$QUAY_APP" -n "$ARGO_NS" >/dev/null 2>&1; then
+      sync_helm_app "$QUAY_APP" ./automation/gitops/charts/quay
+    fi
     wait_app "$SANDBOX_APP"
     sync_kustomize_app "$SANDBOX_APP" ./automation/gitops/charts/agent-sandbox
     sync_tenant
     sync_helm_app "$MTA_APP" ./automation/gitops/charts/mta
     sync_helm_app "$MIGIQ_APP" ./automation/gitops/charts/migiq
     sync_helm_app "$COOLSTORE_APP" ./automation/gitops/charts/coolstore-e2e
+    if oc get application "$PETCLINIC_APP" -n "$ARGO_NS" >/dev/null 2>&1; then
+      sync_helm_app "$PETCLINIC_APP" ./automation/gitops/charts/petclinic
+    fi
     ;;
   cluster|bootstrap-cluster)
     sync_kustomize_app bootstrap-cluster ./automation/gitops/bootstrap-cluster
+    wait_app "$QUAY_APP" || true
+    if oc get application "$QUAY_APP" -n "$ARGO_NS" >/dev/null 2>&1; then
+      sync_helm_app "$QUAY_APP" ./automation/gitops/charts/quay
+    fi
     wait_app "$SANDBOX_APP" || true
     if oc get application "$SANDBOX_APP" -n "$ARGO_NS" >/dev/null 2>&1; then
       sync_kustomize_app "$SANDBOX_APP" ./automation/gitops/charts/agent-sandbox
     fi
+    ;;
+  quay)
+    sync_helm_app "$QUAY_APP" ./automation/gitops/charts/quay
     ;;
   sandbox|agent-sandbox)
     sync_kustomize_app "$SANDBOX_APP" ./automation/gitops/charts/agent-sandbox
@@ -179,12 +201,15 @@ case "$TARGET" in
   coolstore|coolstore-e2e)
     sync_helm_app "$COOLSTORE_APP" ./automation/gitops/charts/coolstore-e2e
     ;;
+  petclinic)
+    sync_helm_app "$PETCLINIC_APP" ./automation/gitops/charts/petclinic
+    ;;
   -h|--help|help)
-    sed -n '2,16p' "$0"
+    sed -n '2,21p' "$0"
     exit 0
     ;;
   *)
-    echo "unknown target: $TARGET (use: all|cluster|sandbox|tenant|mta|migiq|coolstore)" >&2
+    echo "unknown target: $TARGET (use: all|cluster|quay|sandbox|tenant|mta|migiq|coolstore|petclinic)" >&2
     exit 1
     ;;
 esac

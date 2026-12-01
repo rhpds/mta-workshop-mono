@@ -1,15 +1,28 @@
 # Tenant identity (RHDP / AgnosticV typically override user).
 tenant:
   user: user1
-  # Empty → mta-<user>. Shared by MTA, MigIQ, coolstore-e2e, LLM Secret/ConfigMap.
+  # Empty → {{user}}-mta (Tackle/MigIQ/LLM). Override only if you need a fixed NS.
+  # Other apps: {{user}}-coolstore, {{user}}-petclinic (see helpers).
   namespace: ""
   name: mta-workshop
 
 # Injected automatically by ocp4_workload_gitops_bootstrap (domain + apiUrl).
-# Declared so AgnosticV helm_values merges cleanly; unused by templates today.
 deployer:
   domain: ""
   apiUrl: ""
+
+# In-cluster Quay (bootstrap-cluster → charts/quay). Prefer imagePrefix from
+# ConfigMap mta-registry after quay-init; AgnosticV may set host/org explicitly.
+# All workshop-built images (migiq-*, petclinic, …) should use this registry.
+registry:
+  host: ""
+  organization: mta
+  # e.g. quay-quay-mta-quay.apps.<domain>/mta — empty until Quay is ready
+  imagePrefix: ""
+  # Fallback if imagePrefix empty (AgnosticV can set either)
+  petclinicImage: ""
+  migiqSkillsImage: ""
+  migiqAgentImage: ""
 
 # ---------------------------------------------------------------------------
 # LLM — RHDP MaaS via AgnosticV helm_values (lab) or local inject (dev)
@@ -58,6 +71,9 @@ apps:
   coolstoreE2e:
     enabled: true
     path: automation/gitops/charts/coolstore-e2e
+  petclinic:
+    enabled: true
+    path: automation/gitops/charts/petclinic
 
 destination:
   server: https://kubernetes.default.svc

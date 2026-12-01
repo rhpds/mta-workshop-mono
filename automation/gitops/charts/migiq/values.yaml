@@ -22,6 +22,8 @@ createSecret: true
 
 migiq:
   enabled: true
+  # Prefer in-cluster Quay (bootstrap-tenant sets these from registry.imagePrefix).
+  # Fallback to public mirrors only when prefix is unset.
   skillsImage: quay.io/dymurray/migiq-skills:latest
   agentImage: quay.io/dymurray/agent-migiq:latest
   skillCollectionName: migiq-migration-skills

@@ -1,4 +1,13 @@
 {{- if .Values.apps.migiq.enabled }}
+{{- $prefix := include "bootstrap-tenant.registryPrefix" . -}}
+{{- $skills := .Values.registry.migiqSkillsImage | default "" -}}
+{{- $agent := .Values.registry.migiqAgentImage | default "" -}}
+{{- if and (eq $skills "") $prefix -}}
+{{- $skills = printf "%s/migiq-skills:latest" $prefix -}}
+{{- end -}}
+{{- if and (eq $agent "") $prefix -}}
+{{- $agent = printf "%s/agent-migiq:latest" $prefix -}}
+{{- end -}}
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -39,6 +48,12 @@ spec:
         migiq:
           enabled: true
           gatewayRef: {{ .Values.llm.gateway.name | default "vllm-openai" | quote }}
+          {{- if $skills }}
+          skillsImage: {{ $skills | quote }}
+          {{- end }}
+          {{- if $agent }}
+          agentImage: {{ $agent | quote }}
+          {{- end }}
         {{- else }}
         llm:
           model: ""
@@ -46,6 +61,12 @@ spec:
         migiq:
           enabled: true
           gatewayRef: ""
+          {{- if $skills }}
+          skillsImage: {{ $skills | quote }}
+          {{- end }}
+          {{- if $agent }}
+          agentImage: {{ $agent | quote }}
+          {{- end }}
         {{- end }}
   destination:
     server: {{ .Values.destination.server }}

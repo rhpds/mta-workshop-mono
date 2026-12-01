@@ -1,0 +1,79 @@
+{{- if .Values.images.petclinicBuild.enabled }}
+# Build spring-petclinic and push to in-cluster Quay.
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: spring-petclinic
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "quay.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "19"
+spec:
+  successfulBuildsHistoryLimit: 2
+  failedBuildsHistoryLimit: 3
+  source:
+    type: Dockerfile
+    dockerfile: |
+{{ .Files.Get "containerfiles/petclinic.Containerfile" | indent 6 }}
+  strategy:
+    type: Docker
+  output:
+    to:
+      kind: DockerImage
+      name: placeholder.invalid/mta/spring-petclinic:latest
+    pushSecret:
+      name: quay-push
+  triggers: []
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: quay-build-petclinic
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "quay.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "25"
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      serviceAccountName: quay-init
+      containers:
+        - name: build
+          image: registry.redhat.io/openshift4/ose-cli:latest
+          env:
+            - name: QUAY_NS
+              value: {{ .Values.namespace | quote }}
+            - name: ORG
+              value: {{ .Values.registry.organization | quote }}
+            - name: TAG
+              value: {{ .Values.images.petclinicBuild.tag | quote }}
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -euo pipefail
+              for i in $(seq 1 60); do
+                oc get secret quay-push -n "$QUAY_NS" >/dev/null 2>&1 && \
+                oc get secret quay-admin -n "$QUAY_NS" >/dev/null 2>&1 && break
+                sleep 5
+              done
+              HOST=$(oc get secret quay-admin -n "$QUAY_NS" -o jsonpath='{.data.endpoint}' | base64 -d)
+              HOST="${HOST#https://}"
+              HOST="${HOST#http://}"
+              IMAGE="${HOST}/${ORG}/spring-petclinic:${TAG}"
+              echo "Patching BuildConfig output -> ${IMAGE}"
+              oc patch buildconfig spring-petclinic -n "$QUAY_NS" --type merge \
+                -p "{\"spec\":{\"output\":{\"to\":{\"kind\":\"DockerImage\",\"name\":\"${IMAGE}\"}}}}"
+              # Don't --follow: long Maven builds exceed Argo hook watch; build still completes.
+              BUILD=$(oc start-build spring-petclinic -n "$QUAY_NS" -o name)
+              echo "Started ${BUILD}; waiting up to 30m"
+              oc wait --for=condition=Complete "$BUILD" -n "$QUAY_NS" --timeout=30m \
+                || oc wait --for=condition=Failed "$BUILD" -n "$QUAY_NS" --timeout=30s
+              oc get "$BUILD" -n "$QUAY_NS" -o jsonpath='{.status.phase}{"\n"}'
+              echo "Built ${IMAGE}"
+{{- end }}

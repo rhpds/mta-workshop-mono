@@ -1,0 +1,35 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: quay
+  namespace: openshift-gitops
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/rhpds/mta-workshop-mono.git
+    targetRevision: main
+    path: automation/gitops/charts/quay
+    helm:
+      valueFiles:
+        - values.yaml
+      # AgnosticV / bootstrap can set deployer.domain so SERVER_HOSTNAME becomes
+      # quay.<domain>. Empty → Quay Operator managed Route; init Job records endpoint.
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: mta-quay
+  ignoreDifferences:
+    # Operator adds/mutates managed component entries (quay, cache, clairpostgres, …).
+    - group: quay.redhat.com
+      kind: QuayRegistry
+      jsonPointers:
+        - /spec/components
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true
+      - SkipDryRunOnMissingResource=true

@@ -20,9 +20,11 @@ spec:
       valueFiles:
         - values.yaml
       values: |
-        # Flip to true when Gateway + MigIQ Agent are Ready and you want e2e
+        # Flip to true when Gateway + MigIQ Agent are Ready and you want e2e.
+        # E2E Job uses the MTA tenant NS; coolstore runtime NS is <user>-coolstore.
         enabled: false
         namespace: {{ include "bootstrap-tenant.namespace" . }}
+        coolstoreNamespace: {{ include "bootstrap-tenant.coolstoreNamespace" . }}
         migiq:
           gatewayName: {{ .Values.llm.gateway.name | default "vllm-openai" | quote }}
   destination:

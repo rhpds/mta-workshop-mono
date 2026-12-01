@@ -12,6 +12,10 @@ ocp4_workload_gitops_bootstrap_application_name: bootstrap-tenant
 ocp4_workload_gitops_bootstrap_helm_values:
   tenant:
     user: user1
+    # Namespaces: user1-mta, user1-coolstore, user1-petclinic
+  # Optional once Quay Route is known (or leave empty and use ConfigMap mta-registry):
+  # registry:
+  #   imagePrefix: quay-quay-mta-quay.{{ openshift_cluster_ingress_domain }}/mta
   llm:
     # Per-seat MaaS endpoint + virtual key from MaaSSandbox (var: maas_sandbox).
     baseUrl: "{{ maas_sandbox.credentials[0].api_base_url }}"

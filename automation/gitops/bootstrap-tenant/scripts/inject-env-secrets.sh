@@ -13,7 +13,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 ENV_FILE="${ENV_SECRETS:-${ROOT}/.env.secrets}"
 TENANT_USER="${TENANT_USER:-user1}"
-TENANT_NS="${TENANT_NS:-mta-${TENANT_USER}}"
+TENANT_NS="${TENANT_NS:-${TENANT_USER}-mta}"
 ARGO_APP="${ARGO_APP:-bootstrap-tenant}"
 ARGO_NS="${ARGO_NS:-openshift-gitops}"
 

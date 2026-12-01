@@ -1,0 +1,58 @@
+# Cluster-scoped Quay for workshop-built / workshop-mirrored images.
+# Consumed by tenant charts via ConfigMap/Secret mta-registry (this chart)
+# and values.registry.* on bootstrap-tenant.
+
+namespace: mta-quay
+
+operator:
+  # Install Subscription into openshift-operators (AllNamespaces OG already exists).
+  namespace: openshift-operators
+  channel: stable-5.0
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+  # Empty = latest CSV on the channel
+  startingCSV: ""
+
+registry:
+  name: quay
+  displayName: MTA Workshop Quay
+  # Empty → quay.<deployer.domain> when deployer.domain is set; else operator-managed Route host.
+  hostname: ""
+  # Org that holds workshop images (migiq-skills, petclinic, …).
+  organization: mta
+  enableClair: false
+  enableHpa: false
+  enableMirror: false
+  enableMonitoring: false
+
+admin:
+  # FEATURE_USER_INITIALIZE + Job creates this user once.
+  username: quayadmin
+  # Empty → Job generates a password and stores it in Secret quay-admin.
+  password: ""
+
+# Injected by ocp4_workload_gitops_bootstrap when helm_values are used.
+deployer:
+  domain: ""
+
+# After init Job: ConfigMap/Secret name other charts can reference.
+output:
+  configMapName: mta-registry
+  # Also copy the registry ConfigMap into openshift-gitops for discoverability.
+  publishToGitopsNamespace: true
+
+# Populate in-cluster Quay with workshop images.
+images:
+  mirror:
+    enabled: true
+    skopeoImage: quay.io/skopeo/stable:latest
+    images:
+      - source: quay.io/dymurray/migiq-skills:latest
+        name: migiq-skills
+        tag: latest
+      - source: quay.io/dymurray/agent-migiq:latest
+        name: agent-migiq
+        tag: latest
+  petclinicBuild:
+    enabled: true
+    tag: latest
