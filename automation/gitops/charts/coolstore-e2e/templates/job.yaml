@@ -1,0 +1,100 @@
+{{- if .Values.enabled }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coolstore-e2e-scripts
+  namespace: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "20"
+data:
+  run.sh: |
+{{ .Files.Get "scripts/run.sh" | indent 4 }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: coolstore-e2e
+  namespace: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "20"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: coolstore-e2e
+  namespace: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "20"
+rules:
+  - apiGroups: ["konveyor.io"]
+    resources: ["agentworkflowruns"]
+    verbs: ["get", "list", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: coolstore-e2e
+  namespace: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "20"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: coolstore-e2e
+subjects:
+  - kind: ServiceAccount
+    name: coolstore-e2e
+    namespace: {{ .Values.namespace }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: coolstore-e2e
+  namespace: {{ .Values.namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "21"
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      serviceAccountName: coolstore-e2e
+      restartPolicy: Never
+      containers:
+        - name: e2e
+          image: {{ .Values.job.image }}
+          imagePullPolicy: {{ .Values.job.pullPolicy }}
+          command: ["/bin/bash", "/scripts/run.sh"]
+          env:
+            - name: NAMESPACE
+              value: {{ .Values.namespace | quote }}
+            - name: HUB_SERVICE
+              value: {{ .Values.hubServiceName | quote }}
+            - name: APP_NAME
+              value: {{ .Values.coolstore.appName | quote }}
+            - name: REPO_URL
+              value: {{ .Values.coolstore.repoUrl | quote }}
+            - name: REPO_BRANCH
+              value: {{ .Values.coolstore.repoBranch | quote }}
+            - name: TARGET_BRANCH
+              value: {{ .Values.coolstore.targetBranch | quote }}
+            - name: WORKFLOW_NAME
+              value: {{ .Values.migiq.workflowName | quote }}
+            - name: WORKFLOW_RUN
+              value: {{ .Values.migiq.workflowRunName | quote }}
+            - name: GATEWAY_NAME
+              value: {{ .Values.migiq.gatewayName | quote }}
+            - name: APP_ID
+              value: ""
+          volumeMounts:
+            - name: scripts
+              mountPath: /scripts
+      volumes:
+        - name: scripts
+          configMap:
+            name: coolstore-e2e-scripts
+            defaultMode: 0755
+{{- end }}

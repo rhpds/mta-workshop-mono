@@ -37,6 +37,9 @@ tackleInstance:
   rwxSupported: true
   rwoStorageClass: ocs-storagecluster-ceph-rbd
   rwxStorageClass: ocs-storagecluster-cephfs
+  openshiftCluster: true
+  # Requires Agent Sandbox on the cluster (bootstrap-cluster / agent-sandbox app)
+  agenticEnabled: true
 
 useCatalogSnapshot: false
 catalogSource:

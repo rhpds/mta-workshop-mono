@@ -1,0 +1,26 @@
+# Copy into the tenant catalog item common.yaml (rhpds/agnosticv).
+# Requires ocp4_workload_gitops_bootstrap + a MaaSSandbox (see __meta__ below).
+#
+# Non-empty ocp4_workload_gitops_bootstrap_helm_values makes the bootstrap
+# Application use Helm (not kustomize-envvar) and injects these values into
+# automation/gitops/bootstrap-tenant — including llm.* for Gateway + Dev Spaces.
+
+ocp4_workload_gitops_bootstrap_repo_url: https://github.com/rhpds/mta-workshop-mono.git
+ocp4_workload_gitops_bootstrap_repo_path: automation/gitops/bootstrap-tenant
+ocp4_workload_gitops_bootstrap_repo_revision: main
+ocp4_workload_gitops_bootstrap_application_name: bootstrap-tenant
+ocp4_workload_gitops_bootstrap_helm_values:
+  tenant:
+    user: user1
+  llm:
+    # Per-seat MaaS endpoint + virtual key from MaaSSandbox (var: maas_sandbox).
+    baseUrl: "{{ maas_sandbox.credentials[0].api_base_url }}"
+    model: qwen3-235b-a22b
+    apiKey: "{{ maas_sandbox.credentials[0].virtual_key }}"
+
+# Under __meta__.sandboxes (alongside the OcpSandbox), add:
+#   - kind: MaaSSandbox
+#     cloud_selector:
+#       purpose: production
+#     models: "qwen3-235b-a22b"
+#     var: maas_sandbox

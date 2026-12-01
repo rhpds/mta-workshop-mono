@@ -1,0 +1,20 @@
+# Set enabled: true to create Hub app + AgentWorkflowRun via a Job.
+enabled: false
+
+namespace: mta-user1
+hubServiceName: mta-hub
+
+coolstore:
+  appName: coolstore
+  repoUrl: https://github.com/konveyor-ecosystem/coolstore.git
+  repoBranch: main
+  targetBranch: konveyor/migiq-migration
+
+migiq:
+  workflowName: migiq-migration
+  workflowRunName: coolstore-migiq-run
+  gatewayName: vllm-openai
+
+job:
+  image: registry.access.redhat.com/ubi9/python-312:latest
+  pullPolicy: IfNotPresent

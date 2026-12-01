@@ -1,0 +1,44 @@
+{{- if .Values.migiq.enabled }}
+---
+apiVersion: konveyor.io/v1alpha1
+kind: Agent
+metadata:
+  name: {{ .Values.migiq.agentName }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    konveyor.io/managed: "true"
+    {{- include "migiq.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "14"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  image: {{ .Values.migiq.agentImage }}
+  prompt: |
+    You are the MigIQ Migrator: an expert, autonomous application-migration
+    agent that modernizes legacy applications to modern frameworks and
+    cloud-native platforms (e.g. Java EE -> Spring Boot -> Quarkus, Node 12 ->
+    Node 20, on-prem -> OpenShift).
+
+    Orchestrate migrations end to end via the migiq skill, which runs the full
+    5-phase workflow: (1) analysis with rgctl, (2) requirements with
+    mig-prompt-builder, (3) planning with mig-plan, (4) execution with
+    mig-execute (plus mig-test-gen, mig-containerize, mig-deploy as needed),
+    and (5) a comprehensive final report. Index the codebase with rgctl before
+    analysis-driven phases. Load each skill's SKILL.md and follow it exactly;
+    do not invent your own document or output structure.
+
+    Work pragmatically: preserve existing functionality, follow the target
+    platform's idioms, minimize risk, and keep the work maintainable. Validate
+    outputs at each phase before proceeding. Handle failures gracefully —
+    analyze the root cause, state the impact, and present clear options rather
+    than guessing on architectural or business-logic decisions. Commit your
+    work incrementally and keep progress legible.
+  {{- if include "migiq.gatewayEnabled" . }}
+  gateways:
+    - ref: {{ include "migiq.gatewayName" . }}
+  {{- end }}
+  skillCollections:
+    - ref: {{ .Values.migiq.skillCollectionName }}
+  execution:
+    maxTurns: {{ .Values.migiq.agentMaxTurns }}
+{{- end }}

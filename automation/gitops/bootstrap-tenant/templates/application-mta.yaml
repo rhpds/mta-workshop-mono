@@ -1,0 +1,50 @@
+{{- if .Values.apps.mta.enabled }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: mta-{{ .Values.tenant.user }}
+  namespace: openshift-gitops
+  labels:
+    app.kubernetes.io/part-of: {{ .Values.tenant.name | quote }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: {{ .Values.project }}
+  source:
+    repoURL: {{ .Values.source.repoURL }}
+    targetRevision: {{ .Values.source.targetRevision }}
+    path: {{ .Values.apps.mta.path }}
+    helm:
+      valueFiles:
+        - values.yaml
+      values: |
+        fullNameOverride: mta
+        namespacePermissions:
+          user: {{ .Values.tenant.user }}
+          role: admin
+        deployOperator: true
+        operatorChannel: stable-v8.3
+        seedTackle: true
+        seedJob:
+          repository: registry.access.redhat.com/ubi9/python-312
+          tag: latest
+          mountRepoData: true
+          tackleHubVersion: release-0.8
+        tackleInstance:
+          featureAuthRequired: false
+          rwxSupported: true
+          rwoStorageClass: ocs-storagecluster-ceph-rbd
+          rwxStorageClass: ocs-storagecluster-cephfs
+          openshiftCluster: true
+          agenticEnabled: true
+  destination:
+    server: {{ .Values.destination.server }}
+    namespace: {{ include "bootstrap-tenant.namespace" . }}
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - RespectIgnoreDifferences=true
+      - SkipDryRunOnMissingResource=true
+{{- end }}

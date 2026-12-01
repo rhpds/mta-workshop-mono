@@ -2,17 +2,17 @@
 # Sync local automation/gitops manifests to the cluster via OpenShift GitOps
 # using argocd --core + --local (no push to Git required).
 #
-# Prerequisites:
-#   - oc logged in as a cluster admin
-#   - argocd CLI installed
-#   - current kube context can reach openshift-gitops
-#
 # Usage:
-#   ./utilities/gitops-local-sync                 # cluster + tenant + mta
-#   ./utilities/gitops-local-sync cluster         # bootstrap-cluster only
-#   ./utilities/gitops-local-sync tenant          # bootstrap-tenant (+ ensures mta app)
-#   ./utilities/gitops-local-sync mta             # MTA helm chart only
-#   ./utilities/gitops-local-sync mta --dry-run
+#   ./utilities/gitops-local-sync                 # everything
+#   ./utilities/gitops-local-sync cluster         # bootstrap-cluster (+ agent-sandbox)
+#   ./utilities/gitops-local-sync tenant          # bootstrap-tenant apps
+#   ./utilities/gitops-local-sync sandbox         # agent-sandbox chart
+#   ./utilities/gitops-local-sync mta             # MTA chart
+#   ./utilities/gitops-local-sync migiq           # MigIQ chart
+#   ./utilities/gitops-local-sync coolstore       # coolstore-e2e chart
+#
+# LLM (RHDP): pass helm overrides when syncing tenant, e.g.
+#   ./utilities/gitops-local-sync tenant --helm-set llm.model=my-model --helm-set llm.apiKey=...
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -20,7 +20,11 @@ cd "$ROOT"
 
 export ARGOCD_REPO_SERVER_NAME="${ARGOCD_REPO_SERVER_NAME:-openshift-gitops-repo-server}"
 ARGO_NS="${ARGO_NS:-openshift-gitops}"
-MTA_APP="${MTA_APP:-mta-user1}"
+TENANT_USER="${TENANT_USER:-user1}"
+MTA_APP="${MTA_APP:-mta-${TENANT_USER}}"
+MIGIQ_APP="${MIGIQ_APP:-migiq-${TENANT_USER}}"
+SANDBOX_APP="${SANDBOX_APP:-agent-sandbox}"
+COOLSTORE_APP="${COOLSTORE_APP:-coolstore-e2e-${TENANT_USER}}"
 
 TARGET="${1:-all}"
 if (($#)); then
@@ -43,7 +47,6 @@ if ! oc whoami >/dev/null 2>&1; then
   exit 1
 fi
 
-# --core uses the current kubeconfig namespace for Argo CD instance discovery
 oc project "$ARGO_NS" >/dev/null
 
 disable_auto_sync() {
@@ -66,6 +69,28 @@ ensure_native_kustomize() {
   fi
 }
 
+# bootstrap-tenant is now a Helm chart (shared llm.* values). Drop leftover
+# kustomize/plugin source fields so --local renders Chart.yaml.
+ensure_helm_source() {
+  local app="$1"
+  local patched=false
+  if oc get application "$app" -n "$ARGO_NS" -o jsonpath='{.spec.source.plugin.name}' 2>/dev/null | grep -q .; then
+    echo "removing CMP plugin from $app (Helm chart)"
+    oc patch application "$app" -n "$ARGO_NS" --type json \
+      -p '[{"op":"remove","path":"/spec/source/plugin"}]' >/dev/null
+    patched=true
+  fi
+  if oc get application "$app" -n "$ARGO_NS" -o jsonpath='{.spec.source.kustomize}' 2>/dev/null | grep -q .; then
+    echo "removing kustomize block from $app (Helm chart)"
+    oc patch application "$app" -n "$ARGO_NS" --type json \
+      -p '[{"op":"remove","path":"/spec/source/kustomize"}]' >/dev/null
+    patched=true
+  fi
+  if [[ "$patched" == true ]]; then
+    echo "patched $app source for Helm"
+  fi
+}
+
 run_sync() {
   local app="$1"
   local path="$2"
@@ -74,27 +99,31 @@ run_sync() {
     argocd --core app sync "$app" -N "$ARGO_NS" \
       --local "$path" \
       --local-repo-root "$ROOT" \
+      --timeout 900 \
       "${EXTRA_ARGS[@]}"
   else
     argocd --core app sync "$app" -N "$ARGO_NS" \
       --local "$path" \
-      --local-repo-root "$ROOT"
+      --local-repo-root "$ROOT" \
+      --timeout 900
   fi
+}
+
+wait_app() {
+  local app="$1"
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    oc get application "$app" -n "$ARGO_NS" >/dev/null 2>&1 && return 0
+    sleep 2
+  done
+  echo "Argo CD Application '$app' not found in $ARGO_NS" >&2
+  return 1
 }
 
 sync_kustomize_app() {
   local app="$1"
   local path="$2"
-
-  if [[ ! -d "$path" ]]; then
-    echo "missing local path: $path" >&2
-    exit 1
-  fi
-  if ! oc get application "$app" -n "$ARGO_NS" >/dev/null 2>&1; then
-    echo "Argo CD Application '$app' not found in $ARGO_NS" >&2
-    exit 1
-  fi
-
+  [[ -d "$path" ]] || { echo "missing local path: $path" >&2; exit 1; }
+  wait_app "$app"
   disable_auto_sync "$app"
   ensure_native_kustomize "$app"
   run_sync "$app" "$path"
@@ -103,47 +132,59 @@ sync_kustomize_app() {
 sync_helm_app() {
   local app="$1"
   local path="$2"
-
-  if [[ ! -d "$path" ]]; then
-    echo "missing local path: $path" >&2
-    exit 1
-  fi
-  if ! oc get application "$app" -n "$ARGO_NS" >/dev/null 2>&1; then
-    echo "Argo CD Application '$app' not found in $ARGO_NS" >&2
-    echo "sync tenant first so bootstrap-tenant creates $app" >&2
-    exit 1
-  fi
-
+  [[ -d "$path" ]] || { echo "missing local path: $path" >&2; exit 1; }
+  wait_app "$app"
   disable_auto_sync "$app"
   run_sync "$app" "$path"
+}
+
+sync_tenant() {
+  local path=./automation/gitops/bootstrap-tenant
+  [[ -d "$path" ]] || { echo "missing local path: $path" >&2; exit 1; }
+  wait_app bootstrap-tenant
+  disable_auto_sync bootstrap-tenant
+  ensure_helm_source bootstrap-tenant
+  run_sync bootstrap-tenant "$path"
 }
 
 case "$TARGET" in
   all)
     sync_kustomize_app bootstrap-cluster ./automation/gitops/bootstrap-cluster
-    sync_kustomize_app bootstrap-tenant ./automation/gitops/bootstrap-tenant
-    # Child app is created by bootstrap-tenant; give the API a moment
-    for _ in 1 2 3 4 5; do
-      oc get application "$MTA_APP" -n "$ARGO_NS" >/dev/null 2>&1 && break
-      sleep 2
-    done
+    wait_app "$SANDBOX_APP"
+    sync_kustomize_app "$SANDBOX_APP" ./automation/gitops/charts/agent-sandbox
+    sync_tenant
     sync_helm_app "$MTA_APP" ./automation/gitops/charts/mta
+    sync_helm_app "$MIGIQ_APP" ./automation/gitops/charts/migiq
+    sync_helm_app "$COOLSTORE_APP" ./automation/gitops/charts/coolstore-e2e
     ;;
   cluster|bootstrap-cluster)
     sync_kustomize_app bootstrap-cluster ./automation/gitops/bootstrap-cluster
+    wait_app "$SANDBOX_APP" || true
+    if oc get application "$SANDBOX_APP" -n "$ARGO_NS" >/dev/null 2>&1; then
+      sync_kustomize_app "$SANDBOX_APP" ./automation/gitops/charts/agent-sandbox
+    fi
+    ;;
+  sandbox|agent-sandbox)
+    sync_kustomize_app "$SANDBOX_APP" ./automation/gitops/charts/agent-sandbox
     ;;
   tenant|bootstrap-tenant)
-    sync_kustomize_app bootstrap-tenant ./automation/gitops/bootstrap-tenant
+    sync_tenant
     ;;
   mta|mta-user1)
     sync_helm_app "$MTA_APP" ./automation/gitops/charts/mta
+    ;;
+  migiq|migiq-user1)
+    sync_helm_app "$MIGIQ_APP" ./automation/gitops/charts/migiq
+    ;;
+  coolstore|coolstore-e2e)
+    sync_helm_app "$COOLSTORE_APP" ./automation/gitops/charts/coolstore-e2e
     ;;
   -h|--help|help)
     sed -n '2,16p' "$0"
     exit 0
     ;;
   *)
-    echo "unknown target: $TARGET (use: all|cluster|tenant|mta)" >&2
+    echo "unknown target: $TARGET (use: all|cluster|sandbox|tenant|mta|migiq|coolstore)" >&2
     exit 1
     ;;
 esac

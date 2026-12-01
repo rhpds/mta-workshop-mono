@@ -1,0 +1,14 @@
+# Multi-skill MigIQ + rgctl bundle for Agent Sandbox SkillCards.
+# Build: podman build -t <registry>/<org>/migiq-skills:<tag> -f images/migiq-skills/Containerfile images/migiq-skills
+FROM scratch
+COPY migiq /migiq
+COPY mig-rgctl /mig-rgctl
+COPY mig-prompt-builder /mig-prompt-builder
+COPY mig-plan /mig-plan
+COPY mig-execute /mig-execute
+COPY mig-test-gen /mig-test-gen
+COPY mig-containerize /mig-containerize
+COPY mig-deploy /mig-deploy
+COPY mig-verify /mig-verify
+COPY rgctl /rgctl
+COPY rgctl-review /rgctl-review

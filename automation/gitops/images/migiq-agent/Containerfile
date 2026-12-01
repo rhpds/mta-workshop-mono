@@ -1,0 +1,38 @@
+# MigIQ agent image: Konveyor agent-java + rgctl built for this image's glibc.
+#
+# Prebuilt GitHub release binaries may require a newer glibc than UBI/agent-java
+# (e.g. GLIBC_2.43 vs 2.39). Building from source on the same base keeps the
+# binary runnable in Agent Sandbox pods.
+#
+# Build:
+#   podman build --platform linux/amd64 \
+#     --build-arg BASE_IMAGE=quay.io/konveyor/agent-java:latest \
+#     --build-arg RGCTL_VERSION=0.4.24 \
+#     -t quay.io/<org>/migiq-agent:<tag> \
+#     -f images/migiq-agent/Containerfile images/migiq-agent
+ARG BASE_IMAGE=quay.io/konveyor/agent-java:latest
+
+FROM ${BASE_IMAGE} AS rgctl-builder
+ARG RGCTL_VERSION=0.4.24
+ARG RGCTL_REPO=https://github.com/rgctl/rgctl.git
+USER root
+RUN set -eux; \
+    dnf install -y gcc gcc-c++ make git openssl-devel \
+      && dnf clean all; \
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+      | sh -s -- -y --default-toolchain stable --profile minimal; \
+    . "$HOME/.cargo/env"; \
+    git clone --depth 1 --branch "v${RGCTL_VERSION}" "${RGCTL_REPO}" /tmp/rgctl-src; \
+    cd /tmp/rgctl-src; \
+    cargo build --release -p rgctl; \
+    install -m 0755 target/release/rgctl /usr/local/bin/rgctl; \
+    test -x /usr/local/bin/rgctl; \
+    /usr/local/bin/rgctl --version
+
+FROM ${BASE_IMAGE}
+USER root
+COPY --from=rgctl-builder /usr/local/bin/rgctl /usr/local/bin/rgctl
+RUN test -x /usr/local/bin/rgctl && /usr/local/bin/rgctl --version
+USER 1001
+ENTRYPOINT ["migration-harness"]
+CMD ["run"]

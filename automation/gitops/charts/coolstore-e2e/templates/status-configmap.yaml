@@ -1,0 +1,15 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coolstore-e2e-status
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: coolstore-e2e
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+data:
+  enabled: {{ .Values.enabled | quote }}
+  note: >-
+    Set coolstore-e2e chart values enabled=true (and sync) to create
+    the Hub coolstore app + AgentWorkflowRun.

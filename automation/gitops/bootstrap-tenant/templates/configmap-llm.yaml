@@ -1,0 +1,26 @@
+{{- if include "bootstrap-tenant.llmEnabled" . }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tenant-llm-config
+  namespace: {{ include "bootstrap-tenant.namespace" . }}
+  labels:
+    app.kubernetes.io/part-of: {{ .Values.tenant.name | quote }}
+    app.kubernetes.io/component: llm
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+    # Discoverable by Dev Spaces / workshop tooling that need shared LLM settings.
+    mta.workshop/llm-config: "true"
+data:
+  baseUrl: {{ .Values.llm.baseUrl | quote }}
+  # Host suitable for Konveyor Gateway (no trailing /v1)
+  gatewayEndpoint: {{ include "bootstrap-tenant.gatewayEndpoint" . | quote }}
+  model: {{ .Values.llm.model | quote }}
+  secretName: {{ include "bootstrap-tenant.llmSecretName" . | quote }}
+  secretKey: {{ .Values.llm.secretKey | default "api-key" | quote }}
+  gatewayName: {{ .Values.llm.gateway.name | default "vllm-openai" | quote }}
+  provider: {{ .Values.llm.gateway.provider | default "openai" | quote }}
+  # Convenience OpenAI-compatible keys for Dev Spaces extensions
+  OPENAI_BASE_URL: {{ .Values.llm.baseUrl | quote }}
+  OPENAI_MODEL: {{ .Values.llm.model | quote }}
+{{- end }}

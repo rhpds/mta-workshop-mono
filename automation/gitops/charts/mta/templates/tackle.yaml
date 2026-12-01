@@ -18,3 +18,5 @@ spec:
   rwx_supported: {{ .Values.tackleInstance.rwxSupported }}
   rwo_storage_class: "{{ .Values.tackleInstance.rwoStorageClass }}"
   rwx_storage_class: "{{ .Values.tackleInstance.rwxStorageClass }}"
+  openshift_cluster: {{ .Values.tackleInstance.openshiftCluster }}
+  agentic_enabled: {{ .Values.tackleInstance.agenticEnabled }}
