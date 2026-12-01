@@ -11,13 +11,18 @@ namespacePermissions:
 deployOperator: true
 operatorChannel: stable-v8.3
 
-# Optional seed job (requires auth credentials when enabled)
-seedTackle: false
+# Seed MTA inventory from charts/mta/seed/tackle-data (vendored from
+# redhat-gpte-devopsautomation/tackle2-setup-container). Requires auth off.
+# Runtime Job uses UBI python, installs deps, clones tackle2-hub CLI, imports JSON.
+seedTackle: true
 seedJob:
-  repository: quay.io/gpte-devops-automation/tackle2-setup
-  tag: "release-0.8-mta8"
+  repository: registry.access.redhat.com/ubi9/python-312
+  tag: "latest"
   pullPolicy: IfNotPresent
+  mountRepoData: true
+  tackleHubVersion: release-0.8
 
+# Leave empty for --no-auth import (matches featureAuthRequired: false)
 tackleUser: ""
 tacklePassword: ""
 tackleUIServiceName: mta-ui

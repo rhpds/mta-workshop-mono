@@ -1,0 +1,32 @@
+[
+    {
+        "id": 1,
+        "createUser": "admin",
+        "updateUser": "admin",
+        "createTime": "2024-05-29T09:48:31.426594148Z",
+        "businessCriticality": 7,
+        "effortEstimate": "small",
+        "proposedAction": "refactor",
+        "workPriority": 6,
+        "comments": "",
+        "archetype": {
+            "id": 3,
+            "name": "Summer Framework"
+        }
+    },
+    {
+        "id": 2,
+        "createUser": "admin",
+        "updateUser": "",
+        "createTime": "2024-05-29T09:53:37.862173779Z",
+        "businessCriticality": 8,
+        "effortEstimate": "large",
+        "proposedAction": "refactor",
+        "workPriority": 4,
+        "comments": "",
+        "archetype": {
+            "id": 1,
+            "name": "ExtEEnsions"
+        }
+    }
+]

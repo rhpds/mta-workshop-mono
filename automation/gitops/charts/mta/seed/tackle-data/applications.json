@@ -1,0 +1,782 @@
+[
+    {
+        "id": 1,
+        "createUser": "",
+        "updateUser": "admin",
+        "createTime": "2024-05-28T13:52:49.633104668Z",
+        "name": "Customers",
+        "description": "Legacy Customers management service",
+        "bucket": {
+            "id": 1
+        },
+        "review": null,
+        "comments": "",
+        "identities": [],
+        "tags": [
+            {
+                "id": 10,
+                "name": "Oracle"
+            },
+            {
+                "id": 16,
+                "name": "Java"
+            },
+            {
+                "id": 19,
+                "name": "RHEL 8"
+            },
+            {
+                "id": 26,
+                "name": "Tomcat"
+            },
+            {
+                "id": 142,
+                "name": "Spring"
+            },
+            {
+                "id": 216,
+                "name": "Spring MVC"
+            },
+            {
+                "id": 242,
+                "name": "Spring Data"
+            },
+            {
+                "id": 412,
+                "name": "Corporate Custom Configuration Library"
+            },
+            {
+                "id": 26,
+                "name": "Tomcat",
+                "source": "archetype",
+                "virtual": true
+            },
+            {
+                "id": 429,
+                "name": "Summer Framework",
+                "source": "archetype",
+                "virtual": true
+            }
+        ],
+        "businessService": {
+            "id": 1,
+            "name": "Retail"
+        },
+        "owner": {
+            "id": 1,
+            "name": "Katy Cook"
+        },
+        "contributors": [
+            {
+                "id": 2,
+                "name": "Paul Ferrel"
+            },
+            {
+                "id": 3,
+                "name": "Sanaa Cantu"
+            },
+            {
+                "id": 4,
+                "name": "Stefan Richard"
+            }
+        ],
+        "migrationWave": {
+            "id": 1,
+            "name": "Sprint 1"
+        },
+        "archetypes": [
+            {
+                "id": 3,
+                "name": "Summer Framework"
+            }
+        ],
+        "assessments": [],
+        "assessed": true,
+        "risk": "green",
+        "confidence": 46,
+        "effort": 12
+    },
+    {
+        "id": 2,
+        "createUser": "",
+        "updateUser": "admin",
+        "createTime": "2024-05-28T13:52:49.637996646Z",
+        "name": "Orders",
+        "description": "Orders Service",
+        "bucket": {
+            "id": 2
+        },
+        "review": null,
+        "comments": "",
+        "identities": [],
+        "tags": [
+            {
+                "id": 11,
+                "name": "PostgreSQL"
+            },
+            {
+                "id": 16,
+                "name": "Java"
+            },
+            {
+                "id": 19,
+                "name": "RHEL 8"
+            },
+            {
+                "id": 25,
+                "name": "Spring Boot"
+            },
+            {
+                "id": 431,
+                "name": "CloudNEXT Retail Framework",
+                "source": "archetype",
+                "virtual": true
+            },
+            {
+                "id": 432,
+                "name": "Kubernetes",
+                "source": "archetype",
+                "virtual": true
+            }
+        ],
+        "businessService": {
+            "id": 1,
+            "name": "Retail"
+        },
+        "owner": {
+            "id": 5,
+            "name": "Melanie Barlow"
+        },
+        "contributors": [
+            {
+                "id": 6,
+                "name": "Lujza Fleur"
+            },
+            {
+                "id": 7,
+                "name": "Latifah Tri"
+            }
+        ],
+        "migrationWave": {
+            "id": 3,
+            "name": "Sprint 3"
+        },
+        "archetypes": [
+            {
+                "id": 2,
+                "name": "CloudNEXT Retail Framework"
+            }
+        ],
+        "assessments": [],
+        "assessed": false,
+        "risk": "unassessed",
+        "confidence": 0,
+        "effort": 0
+    },
+    {
+        "id": 3,
+        "createUser": "",
+        "updateUser": "admin",
+        "createTime": "2024-05-28T13:52:49.642457992Z",
+        "name": "Inventory",
+        "description": "Inventory service",
+        "bucket": {
+            "id": 3
+        },
+        "review": null,
+        "comments": "",
+        "identities": [],
+        "tags": [
+            {
+                "id": 11,
+                "name": "PostgreSQL"
+            },
+            {
+                "id": 16,
+                "name": "Java"
+            },
+            {
+                "id": 19,
+                "name": "RHEL 8"
+            },
+            {
+                "id": 25,
+                "name": "Spring Boot"
+            },
+            {
+                "id": 431,
+                "name": "CloudNEXT Retail Framework",
+                "source": "archetype",
+                "virtual": true
+            },
+            {
+                "id": 432,
+                "name": "Kubernetes",
+                "source": "archetype",
+                "virtual": true
+            }
+        ],
+        "businessService": {
+            "id": 1,
+            "name": "Retail"
+        },
+        "owner": {
+            "id": 8,
+            "name": "Kristina Ward"
+        },
+        "contributors": [
+            {
+                "id": 9,
+                "name": "Brendon Hayes"
+            },
+            {
+                "id": 10,
+                "name": "Valentina Hardin"
+            }
+        ],
+        "migrationWave": {
+            "id": 2,
+            "name": "Sprint 2"
+        },
+        "archetypes": [
+            {
+                "id": 2,
+                "name": "CloudNEXT Retail Framework"
+            }
+        ],
+        "assessments": [],
+        "assessed": false,
+        "risk": "unassessed",
+        "confidence": 0,
+        "effort": 0
+    },
+    {
+        "id": 4,
+        "createUser": "",
+        "updateUser": "admin",
+        "createTime": "2024-05-28T13:52:49.6475205Z",
+        "name": "Gateway",
+        "description": "API Gateway",
+        "bucket": {
+            "id": 4
+        },
+        "review": null,
+        "comments": "",
+        "identities": [],
+        "tags": [
+            {
+                "id": 16,
+                "name": "Java"
+            },
+            {
+                "id": 19,
+                "name": "RHEL 8"
+            },
+            {
+                "id": 25,
+                "name": "Spring Boot"
+            },
+            {
+                "id": 431,
+                "name": "CloudNEXT Retail Framework",
+                "source": "archetype",
+                "virtual": true
+            },
+            {
+                "id": 432,
+                "name": "Kubernetes",
+                "source": "archetype",
+                "virtual": true
+            }
+        ],
+        "businessService": {
+            "id": 1,
+            "name": "Retail"
+        },
+        "owner": {
+            "id": 11,
+            "name": "Jasper Ruiz"
+        },
+        "contributors": [
+            {
+                "id": 4,
+                "name": "Stefan Richard"
+            },
+            {
+                "id": 12,
+                "name": "Lena Bentley"
+            }
+        ],
+        "migrationWave": {
+            "id": 2,
+            "name": "Sprint 2"
+        },
+        "archetypes": [
+            {
+                "id": 2,
+                "name": "CloudNEXT Retail Framework"
+            }
+        ],
+        "assessments": [],
+        "assessed": false,
+        "risk": "unassessed",
+        "confidence": 0,
+        "effort": 0
+    },
+    {
+        "id": 5,
+        "createUser": "",
+        "updateUser": "admin",
+        "createTime": "2024-05-28T13:52:49.653182316Z",
+        "name": "RetailFrontend",
+        "description": "Frontend for the Retail application",
+        "bucket": {
+            "id": 5
+        },
+        "review": null,
+        "comments": "",
+        "identities": [],
+        "tags": [
+            {
+                "id": 17,
+                "name": "Javascript"
+            },
+            {
+                "id": 19,
+                "name": "RHEL 8"
+            }
+        ],
+        "businessService": {
+            "id": 1,
+            "name": "Retail"
+        },
+        "owner": {
+            "id": 13,
+            "name": "Madhukar Kean"
+        },
+        "contributors": [
+            {
+                "id": 14,
+                "name": "Stanislava Willemina"
+            },
+            {
+                "id": 15,
+                "name": "Malai Elian"
+            }
+        ],
+        "migrationWave": {
+            "id": 3,
+            "name": "Sprint 3"
+        },
+        "archetypes": null,
+        "assessments": [],
+        "assessed": false,
+        "risk": "unassessed",
+        "confidence": 0,
+        "effort": 0
+    },
+    {
+        "id": 6,
+        "createUser": "",
+        "updateUser": "admin",
+        "createTime": "2024-05-28T13:52:49.659849662Z",
+        "name": "Payroll",
+        "description": "Payroll management system",
+        "bucket": {
+            "id": 6
+        },
+        "review": null,
+        "comments": "",
+        "identities": [],
+        "tags": [
+            {
+                "id": 11,
+                "name": "PostgreSQL"
+            },
+            {
+                "id": 16,
+                "name": "Java"
+            },
+            {
+                "id": 19,
+                "name": "RHEL 8"
+            },
+            {
+                "id": 199,
+                "name": "JSF"
+            },
+            {
+                "id": 255,
+                "name": "Java EE JAXR"
+            },
+            {
+                "id": 270,
+                "name": "JPA entities"
+            },
+            {
+                "id": 22,
+                "name": "EAP",
+                "source": "archetype",
+                "virtual": true
+            },
+            {
+                "id": 430,
+                "name": "ExtEEnsions",
+                "source": "archetype",
+                "virtual": true
+            }
+        ],
+        "businessService": {
+            "id": 2,
+            "name": "Finance and HR"
+        },
+        "owner": {
+            "id": 16,
+            "name": "Leith Alhaji"
+        },
+        "contributors": [
+            {
+                "id": 17,
+                "name": "Jonathan Garrison"
+            },
+            {
+                "id": 18,
+                "name": "James Ryan"
+            }
+        ],
+        "migrationWave": {
+            "id": 3,
+            "name": "Sprint 3"
+        },
+        "archetypes": [
+            {
+                "id": 1,
+                "name": "ExtEEnsions"
+            }
+        ],
+        "assessments": [],
+        "assessed": true,
+        "risk": "red",
+        "confidence": 7,
+        "effort": 8443
+    },
+    {
+        "id": 7,
+        "createUser": "",
+        "updateUser": "admin",
+        "createTime": "2024-05-28T13:52:49.668725734Z",
+        "name": "PurchaseOrders",
+        "description": "Requistions, Purchase Orders and Goods Receipting",
+        "bucket": {
+            "id": 7
+        },
+        "review": null,
+        "comments": "",
+        "identities": [],
+        "tags": [
+            {
+                "id": 8,
+                "name": "DB2"
+            },
+            {
+                "id": 16,
+                "name": "Java"
+            },
+            {
+                "id": 19,
+                "name": "RHEL 8"
+            },
+            {
+                "id": 142,
+                "name": "Spring"
+            },
+            {
+                "id": 216,
+                "name": "Spring MVC"
+            },
+            {
+                "id": 242,
+                "name": "Spring Data"
+            },
+            {
+                "id": 26,
+                "name": "Tomcat",
+                "source": "archetype",
+                "virtual": true
+            },
+            {
+                "id": 429,
+                "name": "Summer Framework",
+                "source": "archetype",
+                "virtual": true
+            }
+        ],
+        "businessService": {
+            "id": 2,
+            "name": "Finance and HR"
+        },
+        "owner": {
+            "id": 19,
+            "name": "Borja Cavan"
+        },
+        "contributors": [
+            {
+                "id": 20,
+                "name": "Jamie Davis"
+            },
+            {
+                "id": 21,
+                "name": "Sienna Osborn"
+            }
+        ],
+        "migrationWave": {
+            "id": 3,
+            "name": "Sprint 3"
+        },
+        "archetypes": [
+            {
+                "id": 3,
+                "name": "Summer Framework"
+            }
+        ],
+        "assessments": [],
+        "assessed": true,
+        "risk": "green",
+        "confidence": 46,
+        "effort": 12
+    },
+    {
+        "id": 8,
+        "createUser": "",
+        "updateUser": "admin",
+        "createTime": "2024-05-28T13:52:49.674633446Z",
+        "name": "Flexicard",
+        "description": "Account Managment for Credit Cards",
+        "bucket": {
+            "id": 8
+        },
+        "review": null,
+        "comments": "",
+        "identities": [],
+        "tags": [
+            {
+                "id": 10,
+                "name": "Oracle"
+            },
+            {
+                "id": 16,
+                "name": "Java"
+            },
+            {
+                "id": 19,
+                "name": "RHEL 8"
+            },
+            {
+                "id": 199,
+                "name": "JSF"
+            },
+            {
+                "id": 255,
+                "name": "Java EE JAXR"
+            },
+            {
+                "id": 270,
+                "name": "JPA entities"
+            },
+            {
+                "id": 381,
+                "name": "Java Transaction API"
+            },
+            {
+                "id": 22,
+                "name": "EAP",
+                "source": "archetype",
+                "virtual": true
+            },
+            {
+                "id": 430,
+                "name": "ExtEEnsions",
+                "source": "archetype",
+                "virtual": true
+            }
+        ],
+        "businessService": {
+            "id": 2,
+            "name": "Finance and HR"
+        },
+        "owner": {
+            "id": 22,
+            "name": "Olumide Themba"
+        },
+        "contributors": [
+            {
+                "id": 23,
+                "name": "Blazena Helma"
+            },
+            {
+                "id": 24,
+                "name": "Fintan Harper"
+            }
+        ],
+        "migrationWave": {
+            "id": 1,
+            "name": "Sprint 1"
+        },
+        "archetypes": [
+            {
+                "id": 1,
+                "name": "ExtEEnsions"
+            }
+        ],
+        "assessments": [],
+        "assessed": true,
+        "risk": "red",
+        "confidence": 7,
+        "effort": 8443
+    },
+    {
+        "id": 9,
+        "createUser": "",
+        "updateUser": "admin",
+        "createTime": "2024-05-28T13:52:49.680061166Z",
+        "name": "AccountsReceivable",
+        "description": "Customer management and incoming payments",
+        "bucket": {
+            "id": 9
+        },
+        "review": null,
+        "comments": "",
+        "identities": [],
+        "tags": [
+            {
+                "id": 10,
+                "name": "Oracle"
+            },
+            {
+                "id": 16,
+                "name": "Java"
+            },
+            {
+                "id": 19,
+                "name": "RHEL 8"
+            },
+            {
+                "id": 199,
+                "name": "JSF"
+            },
+            {
+                "id": 255,
+                "name": "Java EE JAXR"
+            },
+            {
+                "id": 270,
+                "name": "JPA entities"
+            },
+            {
+                "id": 381,
+                "name": "Java Transaction API"
+            },
+            {
+                "id": 22,
+                "name": "EAP",
+                "source": "archetype",
+                "virtual": true
+            },
+            {
+                "id": 430,
+                "name": "ExtEEnsions",
+                "source": "archetype",
+                "virtual": true
+            }
+        ],
+        "businessService": {
+            "id": 2,
+            "name": "Finance and HR"
+        },
+        "owner": {
+            "id": 25,
+            "name": "Jepson Radha"
+        },
+        "contributors": [
+            {
+                "id": 26,
+                "name": "Kyran Malone"
+            },
+            {
+                "id": 27,
+                "name": "Dante Leblanc"
+            }
+        ],
+        "migrationWave": {
+            "id": 1,
+            "name": "Sprint 1"
+        },
+        "archetypes": [
+            {
+                "id": 1,
+                "name": "ExtEEnsions"
+            }
+        ],
+        "assessments": [],
+        "assessed": true,
+        "risk": "red",
+        "confidence": 7,
+        "effort": 9868
+    },
+    {
+        "id": 10,
+        "createUser": "",
+        "updateUser": "admin",
+        "createTime": "2024-05-28T13:52:49.684139484Z",
+        "name": "OrangeHRM",
+        "description": "HR staff processing of requests",
+        "bucket": {
+            "id": 10
+        },
+        "review": null,
+        "comments": "",
+        "identities": [],
+        "tags": [
+            {
+                "id": 11,
+                "name": "PostgreSQL"
+            },
+            {
+                "id": 18,
+                "name": "Python"
+            },
+            {
+                "id": 19,
+                "name": "RHEL 8"
+            }
+        ],
+        "businessService": {
+            "id": 2,
+            "name": "Finance and HR"
+        },
+        "owner": {
+            "id": 28,
+            "name": "Hanna Miriam"
+        },
+        "contributors": [
+            {
+                "id": 29,
+                "name": "Mirka Heleen"
+            },
+            {
+                "id": 30,
+                "name": "Maiike Else"
+            }
+        ],
+        "migrationWave": {
+            "id": 2,
+            "name": "Sprint 2"
+        },
+        "archetypes": null,
+        "assessments": [],
+        "assessed": false,
+        "risk": "unassessed",
+        "confidence": 0,
+        "effort": 0
+    }
+]
