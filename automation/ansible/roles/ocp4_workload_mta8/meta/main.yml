@@ -1,0 +1,15 @@
+---
+galaxy_info:
+  role_name: ocp4_workload_mta8
+  author: Syed Muhammad Shaaf <sshaaf@redhat.com>
+  description: |
+    Optional userdata helper for MTA workshops deployed via GitOps in mta-workshop-mono.
+  platforms: []
+  license: GNU General Public License v3.0
+  min_ansible_version: "2.16"
+  galaxy_tags:
+  - ocp4
+  - openshift
+  - mta
+  - gitops
+dependencies: []

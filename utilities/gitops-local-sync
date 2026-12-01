@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# Sync local automation/gitops manifests to the cluster via OpenShift GitOps
+# using argocd --core + --local (no push to Git required).
+#
+# Prerequisites:
+#   - oc logged in as a cluster admin
+#   - argocd CLI installed
+#   - current kube context can reach openshift-gitops
+#
+# Usage:
+#   ./utilities/gitops-local-sync                 # cluster + tenant + mta
+#   ./utilities/gitops-local-sync cluster         # bootstrap-cluster only
+#   ./utilities/gitops-local-sync tenant          # bootstrap-tenant (+ ensures mta app)
+#   ./utilities/gitops-local-sync mta             # MTA helm chart only
+#   ./utilities/gitops-local-sync mta --dry-run
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+export ARGOCD_REPO_SERVER_NAME="${ARGOCD_REPO_SERVER_NAME:-openshift-gitops-repo-server}"
+ARGO_NS="${ARGO_NS:-openshift-gitops}"
+MTA_APP="${MTA_APP:-mta-user1}"
+
+TARGET="${1:-all}"
+if (($#)); then
+  shift
+fi
+EXTRA_ARGS=("$@")
+
+need() {
+  command -v "$1" >/dev/null 2>&1 || {
+    echo "missing required command: $1" >&2
+    exit 1
+  }
+}
+
+need oc
+need argocd
+
+if ! oc whoami >/dev/null 2>&1; then
+  echo "oc is not logged in" >&2
+  exit 1
+fi
+
+# --core uses the current kubeconfig namespace for Argo CD instance discovery
+oc project "$ARGO_NS" >/dev/null
+
+disable_auto_sync() {
+  local app="$1"
+  if oc get application "$app" -n "$ARGO_NS" -o jsonpath='{.spec.syncPolicy.automated}' 2>/dev/null | grep -q .; then
+    echo "disabling automated sync on $app (required for --local)"
+    oc patch application "$app" -n "$ARGO_NS" --type json \
+      -p '[{"op":"remove","path":"/spec/syncPolicy/automated"}]' >/dev/null
+  fi
+}
+
+ensure_native_kustomize() {
+  local app="$1"
+  if oc get application "$app" -n "$ARGO_NS" -o jsonpath='{.spec.source.plugin.name}' 2>/dev/null | grep -q .; then
+    echo "switching $app from CMP plugin to native kustomize (required for --local)"
+    oc patch application "$app" -n "$ARGO_NS" --type json -p '[
+      {"op":"remove","path":"/spec/source/plugin"},
+      {"op":"add","path":"/spec/source/kustomize","value":{}}
+    ]' >/dev/null
+  fi
+}
+
+run_sync() {
+  local app="$1"
+  local path="$2"
+  echo ">> argocd --core app sync $app --local $path"
+  if ((${#EXTRA_ARGS[@]})); then
+    argocd --core app sync "$app" -N "$ARGO_NS" \
+      --local "$path" \
+      --local-repo-root "$ROOT" \
+      "${EXTRA_ARGS[@]}"
+  else
+    argocd --core app sync "$app" -N "$ARGO_NS" \
+      --local "$path" \
+      --local-repo-root "$ROOT"
+  fi
+}
+
+sync_kustomize_app() {
+  local app="$1"
+  local path="$2"
+
+  if [[ ! -d "$path" ]]; then
+    echo "missing local path: $path" >&2
+    exit 1
+  fi
+  if ! oc get application "$app" -n "$ARGO_NS" >/dev/null 2>&1; then
+    echo "Argo CD Application '$app' not found in $ARGO_NS" >&2
+    exit 1
+  fi
+
+  disable_auto_sync "$app"
+  ensure_native_kustomize "$app"
+  run_sync "$app" "$path"
+}
+
+sync_helm_app() {
+  local app="$1"
+  local path="$2"
+
+  if [[ ! -d "$path" ]]; then
+    echo "missing local path: $path" >&2
+    exit 1
+  fi
+  if ! oc get application "$app" -n "$ARGO_NS" >/dev/null 2>&1; then
+    echo "Argo CD Application '$app' not found in $ARGO_NS" >&2
+    echo "sync tenant first so bootstrap-tenant creates $app" >&2
+    exit 1
+  fi
+
+  disable_auto_sync "$app"
+  run_sync "$app" "$path"
+}
+
+case "$TARGET" in
+  all)
+    sync_kustomize_app bootstrap-cluster ./automation/gitops/bootstrap-cluster
+    sync_kustomize_app bootstrap-tenant ./automation/gitops/bootstrap-tenant
+    # Child app is created by bootstrap-tenant; give the API a moment
+    for _ in 1 2 3 4 5; do
+      oc get application "$MTA_APP" -n "$ARGO_NS" >/dev/null 2>&1 && break
+      sleep 2
+    done
+    sync_helm_app "$MTA_APP" ./automation/gitops/charts/mta
+    ;;
+  cluster|bootstrap-cluster)
+    sync_kustomize_app bootstrap-cluster ./automation/gitops/bootstrap-cluster
+    ;;
+  tenant|bootstrap-tenant)
+    sync_kustomize_app bootstrap-tenant ./automation/gitops/bootstrap-tenant
+    ;;
+  mta|mta-user1)
+    sync_helm_app "$MTA_APP" ./automation/gitops/charts/mta
+    ;;
+  -h|--help|help)
+    sed -n '2,16p' "$0"
+    exit 0
+    ;;
+  *)
+    echo "unknown target: $TARGET (use: all|cluster|tenant|mta)" >&2
+    exit 1
+    ;;
+esac
+
+echo
+argocd --core app list -N "$ARGO_NS"

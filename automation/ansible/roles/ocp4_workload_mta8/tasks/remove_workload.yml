@@ -1,0 +1,6 @@
+---
+- name: Removal is handled by deleting the GitOps bootstrap Application
+  ansible.builtin.debug:
+    msg: >-
+      Delete the tenant bootstrap / mta Argo CD Application to remove MTA.
+      This Ansible role does not delete cluster resources.

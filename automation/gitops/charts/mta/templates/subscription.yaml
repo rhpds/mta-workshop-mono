@@ -1,0 +1,22 @@
+{{- if .Values.deployOperator }}
+---
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: mta-operator
+  labels:
+    {{- include "mta.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  channel: {{ .Values.operatorChannel }}
+  installPlanApproval: Automatic
+  name: mta-operator
+{{- if .Values.useCatalogSnapshot }}
+  source: "{{ .Values.catalogSource.name }}"
+  sourceNamespace: {{ .Values.catalogSource.namespace }}
+{{- else }}
+  source: redhat-operators
+  sourceNamespace: openshift-marketplace
+{{- end }}
+{{- end }}

@@ -1,0 +1,14 @@
+= ocp4_workload_mta8 - MTA userdata helper for GitOps-based workshops
+
+== Role overview
+
+MTA itself is deployed by OpenShift GitOps from this repository:
+
+* Chart: `automation/gitops/charts/mta`
+* Tenant bootstrap: `automation/gitops/bootstrap-tenant`
+
+This Ansible role no longer creates Argo CD Applications. Use it only when AgnosticD
+still needs `agnosticd_user_info` (for example MTA URL) outside of GitOps userdata
+ConfigMaps.
+
+Preferred production path: `ocp4_workload_gitops_bootstrap` pointing at this repo.

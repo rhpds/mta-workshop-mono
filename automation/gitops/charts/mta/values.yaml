@@ -1,0 +1,41 @@
+# Default values for the MTA tenant workload chart.
+nameOverride: ""
+fullnameOverride: mta
+
+namespacePermissions:
+  # OpenShift user that gets access to the MTA namespace
+  user: user1
+  role: admin
+
+# Deploy MTA Operator into the tenant namespace
+deployOperator: true
+operatorChannel: stable-v8.3
+
+# Optional seed job (requires auth credentials when enabled)
+seedTackle: false
+seedJob:
+  repository: quay.io/gpte-devops-automation/tackle2-setup
+  tag: "release-0.8-mta8"
+  pullPolicy: IfNotPresent
+
+tackleUser: ""
+tacklePassword: ""
+tackleUIServiceName: mta-ui
+
+tackleInstance:
+  featureAuthRequired: false
+  hubBucketVolumeSize: 10Gi
+  hubDatabaseVolumeSize: 5Gi
+  keycloakDatabaseDataVolumeSize: 1Gi
+  mavenDataVolumeSize: 10Gi
+  pathfinderDatabaseDataVolumeSize: 1Gi
+  rwxSupported: true
+  rwoStorageClass: ocs-storagecluster-ceph-rbd
+  rwxStorageClass: ocs-storagecluster-cephfs
+
+useCatalogSnapshot: false
+catalogSource:
+  name: redhat-operators-snapshot-mta
+  namespace: openshift-marketplace
+  image: quay.io/rhpds/olm_snapshot_redhat_catalog
+  tag: v4.15_2024_03_11

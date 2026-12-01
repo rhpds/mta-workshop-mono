@@ -1,0 +1,19 @@
+---
+- name: Publish MTA userdata (single user)
+  when: ocp4_workload_mta8_num_users | int == 1
+  agnosticd.core.agnosticd_user_info:
+    data:
+      mta_url: >-
+        https://mta-{{ ocp4_workload_mta8_namespace_base }}.{{
+        openshift_cluster_ingress_domain }}
+
+- name: Publish MTA userdata (multi user)
+  when: ocp4_workload_mta8_num_users | int > 1
+  agnosticd.core.agnosticd_user_info:
+    user: "{{ ocp4_workload_mta8_user_base }}{{ item }}"
+    data:
+      mta_url: >-
+        https://mta-{{ ocp4_workload_mta8_namespace_base }}-{{
+        ocp4_workload_mta8_user_base }}{{ item }}.{{
+        openshift_cluster_ingress_domain }}
+  loop: "{{ range(1, 1 + ocp4_workload_mta8_num_users | int) | list }}"
