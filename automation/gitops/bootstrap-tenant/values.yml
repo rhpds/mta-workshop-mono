@@ -1,0 +1,5 @@
+guid: xxxxx
+litellm:
+  url: https://xxx.xxx.com
+  key: sk-xxxxx
+  models: qwen3
