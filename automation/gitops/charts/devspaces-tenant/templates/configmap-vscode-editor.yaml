@@ -1,0 +1,69 @@
+# Che VS Code editor ConfigMap (applied before DevWorkspace).
+# https://eclipse.dev/che/docs/stable/administration-guide/editor-configurations-for-microsoft-visual-studio-code/
+# Source parity: https://github.com/rhpds/mca-devspaces/tree/main/config/che-editor
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.vscodeEditor.configMapName }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: vscode-editor-configurations
+    app.kubernetes.io/part-of: che.eclipse.org
+    app.kubernetes.io/component: mta-workshop
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+data:
+  settings.json: |
+    {
+      "workbench.colorTheme": "Default Light+",
+      "java.configuration.updateBuildConfiguration": "automatic",
+      "java.import.maven.enabled": true,
+      "java.server.launchMode": "Standard",
+      "java.autobuild.enabled": true,
+      "java.project.importOnFirstTimeStartup": "automatic",
+      "java.import.generatesMetadataFilesAtProjectRoot": true,
+      "files.watcherExclude": {
+        "**/target/**": true,
+        "**/.git/objects/**": true
+      },
+      "security.workspace.trust.enabled": false,
+      "security.workspace.trust.startupPrompt": "never",
+      "security.workspace.trust.banner": "never",
+      "security.workspace.trust.untrustedFiles": "open",
+      "redhat.telemetry.enabled": false,
+      "extensions.disablePublisherTrustPrompt": true,
+      "workbench.welcomePage.walkthroughs.openOnInstall": false,
+      "workbench.tips.enabled": false,
+      "workbench.startupEditor": "none"
+    }
+  extensions.json: |
+    {
+      "recommendations": []
+    }
+  product.json: |
+    {
+      "trustedExtensionAuthAccess": [
+        "redhat.java",
+        "redhat.mta-core",
+        "redhat.mta-java",
+        "vscjava.vscode-java-pack"
+      ]
+    }
+  configurations.json: |
+    {
+      "extensions.install-from-vsix-enabled": true
+    }
+  policy.json: |
+    {
+      "BlockCliExtensionsInstallation": false,
+      "BlockDefaultExtensionsInstallation": false,
+      "BlockInstallFromVSIXCommandExtensionsInstallation": false,
+      "AllowedExtensions": {
+        "redhat": "stable",
+        "vscjava": "stable",
+        "redhat.java": true,
+        "redhat.mta-core": true,
+        "redhat.mta-java": true,
+        "vscjava.vscode-java-pack": "stable"
+      }
+    }

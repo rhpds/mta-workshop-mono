@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Local / sandbox inject of RHDP MaaS credentials (never commit .env.secrets).
 #
-# Creates Secret opencode-llm in the tenant namespace and pins the bootstrap-tenant
-# Argo Application to llm.existingSecret (clears apiKey) so the next sync cannot
-# wipe the Secret. Matches AgnosticV helm_values shape for llm.*.
+# Creates Secret opencode-llm in the MTA and Dev Spaces tenant namespaces and pins
+# the bootstrap-tenant Argo Application to llm.existingSecret (clears apiKey) so
+# the next sync cannot wipe the Secret. Matches AgnosticV helm_values shape for llm.*.
 #
 # Usage:
 #   TENANT_USER=user1 ./automation/gitops/bootstrap-tenant/scripts/inject-env-secrets.sh
@@ -14,6 +14,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 ENV_FILE="${ENV_SECRETS:-${ROOT}/.env.secrets}"
 TENANT_USER="${TENANT_USER:-user1}"
 TENANT_NS="${TENANT_NS:-${TENANT_USER}-mta}"
+DEVSPACES_NS="${DEVSPACES_NS:-${TENANT_USER}-devspaces}"
 ARGO_APP="${ARGO_APP:-bootstrap-tenant}"
 ARGO_NS="${ARGO_NS:-openshift-gitops}"
 
@@ -38,13 +39,19 @@ OPENAI_MODEL="${OPENAI_MODEL:-qwen3-235b-a22b}"
 need() { command -v "$1" >/dev/null 2>&1 || { echo "missing $1" >&2; exit 1; }; }
 need oc
 
-echo "Injecting opencode-llm into ${TENANT_NS} (model=${OPENAI_MODEL})..."
-oc create namespace "${TENANT_NS}" --dry-run=client -o yaml | oc apply -f - >/dev/null
-oc create secret generic opencode-llm -n "${TENANT_NS}" \
-  --from-literal=api-key="${OPENAI_API_KEY}" \
-  --from-literal=api_key="${OPENAI_API_KEY}" \
-  --from-literal=OPENAI_API_KEY="${OPENAI_API_KEY}" \
-  --dry-run=client -o yaml | oc apply -f -
+inject_secret() {
+  local ns="$1"
+  echo "Injecting opencode-llm into ${ns} (model=${OPENAI_MODEL})..."
+  oc create namespace "${ns}" --dry-run=client -o yaml | oc apply -f - >/dev/null
+  oc create secret generic opencode-llm -n "${ns}" \
+    --from-literal=api-key="${OPENAI_API_KEY}" \
+    --from-literal=api_key="${OPENAI_API_KEY}" \
+    --from-literal=OPENAI_API_KEY="${OPENAI_API_KEY}" \
+    --dry-run=client -o yaml | oc apply -f -
+}
+
+inject_secret "${TENANT_NS}"
+inject_secret "${DEVSPACES_NS}"
 
 if [[ "${SKIP_ARGO:-0}" == "1" ]]; then
   echo "SKIP_ARGO=1 — Secret applied; Argo Application not updated."
@@ -131,4 +138,4 @@ if [[ "${SKIP_SYNC:-0}" != "1" ]]; then
   fi
 fi
 
-echo "Done. Secret opencode-llm in ${TENANT_NS}; Application uses llm.existingSecret."
+echo "Done. Secret opencode-llm in ${TENANT_NS} and ${DEVSPACES_NS}; Application uses llm.existingSecret."

@@ -2,7 +2,8 @@
 Tenant namespace layout (workshop):
   <user>-mta         — Tackle / MigIQ / LLM config
   <user>-coolstore   — coolstore runtime target
-  <user>-petclinic   — petclinic source for mta-ops (future chart)
+  <user>-petclinic   — petclinic demo app
+  <user>-devspaces   — OpenShift Dev Spaces DevWorkspace
 */}}
 {{- define "bootstrap-tenant.appNamespace" -}}
 {{- $app := .app -}}
@@ -24,6 +25,10 @@ Tenant namespace layout (workshop):
 
 {{- define "bootstrap-tenant.petclinicNamespace" -}}
 {{- include "bootstrap-tenant.appNamespace" (dict "root" . "app" "petclinic") -}}
+{{- end -}}
+
+{{- define "bootstrap-tenant.devspacesNamespace" -}}
+{{- include "bootstrap-tenant.appNamespace" (dict "root" . "app" "devspaces") -}}
 {{- end -}}
 
 {{- define "bootstrap-tenant.llmEnabled" -}}

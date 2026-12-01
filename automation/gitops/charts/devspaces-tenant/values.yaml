@@ -1,0 +1,35 @@
+# Deployed into <user>-devspaces (set by bootstrap-tenant).
+namespace: user1-devspaces
+tenantUser: user1
+
+devWorkspace:
+  name: mta-workspace
+  started: true
+  # In-cluster che-code editor contribution (same as AgnosticD / MCA).
+  editorDevfileUri: >-
+    http://devspaces-dashboard.openshift-devspaces.svc:8080/dashboard/api/editors/devfile?che-editor=che-incubator/che-code/latest
+  memoryLimit: 10Gi
+  # MCA / dls image with Java + MTA tooling. Prefer in-cluster Quay when mirrored.
+  image: quay.io/sshaaf/dls-devspaces:latest
+
+projects:
+  - name: coolstore
+    git:
+      remotes:
+        origin: https://github.com/konveyor-ecosystem/coolstore.git
+      checkoutFrom:
+        revision: main
+
+# LLM — wired from bootstrap-tenant llm.* (same RHDP MaaS / inject path).
+# model empty → skip provider-settings Secret mount wiring.
+llm:
+  enabled: false
+  baseUrl: ""
+  model: ""
+  apiKey: ""
+  existingSecret: ""
+  secretName: opencode-llm
+  secretKey: api-key
+
+vscodeEditor:
+  configMapName: vscode-editor-configurations

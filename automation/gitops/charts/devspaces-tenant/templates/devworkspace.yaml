@@ -1,0 +1,82 @@
+{{- $llm := include "devspaces-tenant.llmEnabled" . -}}
+{{- $llmSecret := include "devspaces-tenant.llmSecretName" . -}}
+apiVersion: workspace.devfile.io/v1alpha2
+kind: DevWorkspace
+metadata:
+  name: {{ .Values.devWorkspace.name }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "devspaces-tenant.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+    che.eclipse.org/username: {{ .Values.tenantUser | quote }}
+spec:
+  routingClass: che
+  started: {{ .Values.devWorkspace.started }}
+  contributions:
+    - name: ide
+      uri: {{ .Values.devWorkspace.editorDevfileUri | quote }}
+  template:
+    attributes:
+      # Focus Explorer on the primary project (MCA vscode-projects parity).
+      vscode-projects:
+        {{- range .Values.projects }}
+        - {{ .name | quote }}
+        {{- end }}
+    metadata:
+      name: {{ .Values.devWorkspace.name }}
+      displayName: MTA & Java Development
+    projects:
+      {{- toYaml .Values.projects | nindent 6 }}
+    components:
+      - name: mta-dev-container
+        container:
+          image: {{ .Values.devWorkspace.image | quote }}
+          memoryLimit: {{ .Values.devWorkspace.memoryLimit | quote }}
+          {{- if $llm }}
+          volumeMounts:
+            - name: mta-provider-settings
+              path: /tmp/mta-settings
+            - name: {{ $llmSecret }}
+              path: /etc/llm
+          {{- end }}
+      {{- if $llm }}
+      # Mount ConfigMap mta-provider-settings (name must match).
+      - name: mta-provider-settings
+        attributes:
+          controller.devfile.io/mount-as: configmap
+          controller.devfile.io/mount-path: /tmp/mta-settings
+        volume:
+          size: 100Ki
+      # Mount Secret with OPENAI_API_KEY / api-key (name must match Secret).
+      - name: {{ $llmSecret }}
+        attributes:
+          controller.devfile.io/mount-as: secret
+          controller.devfile.io/mount-path: /etc/llm
+        volume:
+          size: 10Ki
+      {{- end }}
+    {{- if $llm }}
+    commands:
+      - id: setup-mta-provider-settings
+        exec:
+          component: mta-dev-container
+          commandLine: |
+            set -euo pipefail
+            TARGET_DIR="/checode/remote/data/User/globalStorage/redhat.mta-core/settings"
+            mkdir -p "$TARGET_DIR"
+            SRC="/tmp/mta-settings/provider-settings.yaml"
+            if [ ! -f "$SRC" ]; then
+              echo "FAILED: missing $SRC (ConfigMap mta-provider-settings)"
+              exit 0
+            fi
+            KEY=""
+            for f in /etc/llm/OPENAI_API_KEY /etc/llm/api-key /etc/llm/{{ .Values.llm.secretKey | default "api-key" }}; do
+              if [ -f "$f" ]; then KEY="$(cat "$f")"; break; fi
+            done
+            sed "s|__API_KEY__|${KEY}|g" "$SRC" > "$TARGET_DIR/provider-settings.yaml"
+            echo "SUCCESS: wrote $TARGET_DIR/provider-settings.yaml"
+    events:
+      postStart:
+        - setup-mta-provider-settings
+    {{- end }}

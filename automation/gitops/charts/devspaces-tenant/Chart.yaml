@@ -1,0 +1,6 @@
+apiVersion: v2
+name: devspaces-tenant
+description: Per-tenant OpenShift Dev Spaces DevWorkspace (MCA-style MTA IDE)
+type: application
+version: 0.1.0
+appVersion: "3.31"

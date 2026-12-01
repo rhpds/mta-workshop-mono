@@ -2,7 +2,7 @@
 tenant:
   user: user1
   # Empty → {{user}}-mta (Tackle/MigIQ/LLM). Override only if you need a fixed NS.
-  # Other apps: {{user}}-coolstore, {{user}}-petclinic (see helpers).
+  # Other apps: {{user}}-coolstore, {{user}}-petclinic, {{user}}-devspaces.
   namespace: ""
   name: mta-workshop
 
@@ -23,6 +23,9 @@ registry:
   petclinicImage: ""
   migiqSkillsImage: ""
   migiqAgentImage: ""
+  # Optional override for Dev Spaces tooling image (default: quay.io/sshaaf/dls-devspaces:latest).
+  # Set after mirroring, e.g. {{imagePrefix}}/dls-devspaces:latest
+  dlsDevspacesImage: ""
 
 # ---------------------------------------------------------------------------
 # LLM — RHDP MaaS via AgnosticV helm_values (lab) or local inject (dev)
@@ -74,6 +77,9 @@ apps:
   petclinic:
     enabled: true
     path: automation/gitops/charts/petclinic
+  devspaces:
+    enabled: true
+    path: automation/gitops/charts/devspaces-tenant
 
 destination:
   server: https://kubernetes.default.svc

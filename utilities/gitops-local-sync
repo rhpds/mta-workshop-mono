@@ -8,14 +8,16 @@
 #
 # Usage:
 #   ./utilities/gitops-local-sync                 # everything
-#   ./utilities/gitops-local-sync cluster         # bootstrap-cluster (+ quay, sandbox)
+#   ./utilities/gitops-local-sync cluster         # bootstrap-cluster (+ quay, sandbox, devspaces)
 #   ./utilities/gitops-local-sync quay            # Quay chart
+#   ./utilities/gitops-local-sync devspaces       # Dev Spaces operator + CheCluster
 #   ./utilities/gitops-local-sync tenant          # bootstrap-tenant apps
 #   ./utilities/gitops-local-sync sandbox         # agent-sandbox chart
 #   ./utilities/gitops-local-sync mta             # MTA chart
 #   ./utilities/gitops-local-sync migiq           # MigIQ chart
 #   ./utilities/gitops-local-sync coolstore       # coolstore-e2e chart
 #   ./utilities/gitops-local-sync petclinic       # petclinic chart
+#   ./utilities/gitops-local-sync dw              # per-tenant DevWorkspace chart
 #
 # LLM (RHDP): pass helm overrides when syncing tenant, e.g.
 #   ./utilities/gitops-local-sync tenant --helm-set llm.model=my-model --helm-set llm.apiKey=...
@@ -31,8 +33,10 @@ MTA_APP="${MTA_APP:-mta-${TENANT_USER}}"
 MIGIQ_APP="${MIGIQ_APP:-migiq-${TENANT_USER}}"
 SANDBOX_APP="${SANDBOX_APP:-agent-sandbox}"
 QUAY_APP="${QUAY_APP:-quay}"
+DEVSPACES_APP="${DEVSPACES_APP:-devspaces}"
 COOLSTORE_APP="${COOLSTORE_APP:-coolstore-e2e-${TENANT_USER}}"
 PETCLINIC_APP="${PETCLINIC_APP:-petclinic-${TENANT_USER}}"
+DW_APP="${DW_APP:-devspaces-${TENANT_USER}}"
 
 TARGET="${1:-all}"
 if (($#)); then
@@ -162,6 +166,10 @@ case "$TARGET" in
     if oc get application "$QUAY_APP" -n "$ARGO_NS" >/dev/null 2>&1; then
       sync_helm_app "$QUAY_APP" ./automation/gitops/charts/quay
     fi
+    wait_app "$DEVSPACES_APP" || true
+    if oc get application "$DEVSPACES_APP" -n "$ARGO_NS" >/dev/null 2>&1; then
+      sync_helm_app "$DEVSPACES_APP" ./automation/gitops/charts/devspaces
+    fi
     wait_app "$SANDBOX_APP"
     sync_kustomize_app "$SANDBOX_APP" ./automation/gitops/charts/agent-sandbox
     sync_tenant
@@ -171,12 +179,19 @@ case "$TARGET" in
     if oc get application "$PETCLINIC_APP" -n "$ARGO_NS" >/dev/null 2>&1; then
       sync_helm_app "$PETCLINIC_APP" ./automation/gitops/charts/petclinic
     fi
+    if oc get application "$DW_APP" -n "$ARGO_NS" >/dev/null 2>&1; then
+      sync_helm_app "$DW_APP" ./automation/gitops/charts/devspaces-tenant
+    fi
     ;;
   cluster|bootstrap-cluster)
     sync_kustomize_app bootstrap-cluster ./automation/gitops/bootstrap-cluster
     wait_app "$QUAY_APP" || true
     if oc get application "$QUAY_APP" -n "$ARGO_NS" >/dev/null 2>&1; then
       sync_helm_app "$QUAY_APP" ./automation/gitops/charts/quay
+    fi
+    wait_app "$DEVSPACES_APP" || true
+    if oc get application "$DEVSPACES_APP" -n "$ARGO_NS" >/dev/null 2>&1; then
+      sync_helm_app "$DEVSPACES_APP" ./automation/gitops/charts/devspaces
     fi
     wait_app "$SANDBOX_APP" || true
     if oc get application "$SANDBOX_APP" -n "$ARGO_NS" >/dev/null 2>&1; then
@@ -185,6 +200,9 @@ case "$TARGET" in
     ;;
   quay)
     sync_helm_app "$QUAY_APP" ./automation/gitops/charts/quay
+    ;;
+  devspaces)
+    sync_helm_app "$DEVSPACES_APP" ./automation/gitops/charts/devspaces
     ;;
   sandbox|agent-sandbox)
     sync_kustomize_app "$SANDBOX_APP" ./automation/gitops/charts/agent-sandbox
@@ -204,12 +222,15 @@ case "$TARGET" in
   petclinic)
     sync_helm_app "$PETCLINIC_APP" ./automation/gitops/charts/petclinic
     ;;
+  dw|devspaces-tenant|devworkspace)
+    sync_helm_app "$DW_APP" ./automation/gitops/charts/devspaces-tenant
+    ;;
   -h|--help|help)
-    sed -n '2,21p' "$0"
+    sed -n '2,22p' "$0"
     exit 0
     ;;
   *)
-    echo "unknown target: $TARGET (use: all|cluster|quay|sandbox|tenant|mta|migiq|coolstore|petclinic)" >&2
+    echo "unknown target: $TARGET (use: all|cluster|quay|devspaces|sandbox|tenant|mta|migiq|coolstore|petclinic|dw)" >&2
     exit 1
     ;;
 esac
